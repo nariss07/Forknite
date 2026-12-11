@@ -112,6 +112,23 @@
   #chestPrompt{border-radius:4px;box-shadow:0 4px 20px #0008}
   @media(max-width:600px){.top{top:8px;left:8px;gap:5px}.panel{padding:7px 9px}#stats{font-size:10px}#zone{top:8px;right:8px;font-size:10px}#bottom{left:8px;bottom:8px;gap:5px}#bottom .panel{font-size:10px}.barwrap{width:105px}#weaponHud{right:8px;bottom:105px;min-width:150px;padding:7px}#hint{right:8px;bottom:8px;font-size:9px;max-width:145px}#chestPrompt{top:57%;min-width:205px}}
 
+
+  /* Multiplayer chat */
+  #chatToggle{position:fixed;right:18px;top:125px;z-index:8;pointer-events:auto;padding:10px 14px;background:#e4a33e;color:#17202a;font-size:13px;font-weight:900;border-radius:5px}
+  #chatPanel{position:fixed;right:18px;top:170px;z-index:9;width:min(330px,calc(100vw - 24px));height: min(390px,calc(100vh - 200px));display:none;flex-direction:column;background:#101923f2;border:1px solid #ffca5577;border-radius:8px;box-shadow:0 10px 35px #000b;pointer-events:auto;overflow:hidden}
+  #chatPanel.open{display:flex}
+  #chatHeader{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;background:#203849;border-bottom:1px solid #ffffff25;font-weight:900;letter-spacing:1px}
+  #chatClose{padding:3px 8px;font-size:12px}
+  #chatStatus{padding:6px 10px;color:#f4c66c;font-size:10px;background:#0b141d}
+  #chatMessages{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px;font-size:12px;overflow-wrap:anywhere}
+  .chatLine{padding:7px 9px;background:#263b49;border-radius:5px;line-height:1.4}
+  .chatLine b{color:#ffca55;margin-right:5px}
+  #chatForm{display:flex;gap:6px;padding:9px;background:#0b141d;border-top:1px solid #ffffff25}
+  #chatInput{min-width:0;flex:1;padding:9px;border:1px solid #ffffff35;border-radius:4px;background:#172632;color:white;font-size:12px}
+  #chatSend{padding:8px 10px;font-size:12px}
+  #chatHelp{padding:0 10px 9px;background:#0b141d;color:#8fa0ac;font-size:9px}
+  @media(max-width:600px){#chatToggle{right:8px;top:105px}#chatPanel{right:8px;top:148px}}
+
 </style>
 </head>
 <body>
@@ -163,8 +180,90 @@
   <div id="chestPrompt"><div>INTERACT</div><small>HOLD E TO OPEN CHEST</small><div id="holdTrack"><div id="holdFill"></div></div></div>
   <div id="hint">WASD MOVE · SHIFT SPRINT<br>CLICK TO FIRE · SPACE JUMP<br><b>Q WALL · Z FLOOR · X STAIRS · C CONE</b><br>HOLD E OPEN CHEST · 1/2/3 WEAPONS<br>NPC HEALTH BARS ABOVE ENEMIES<br>[ / ] SWITCH OUTFIT</div>
 </div>
+
+<button id="chatToggle" type="button">💬 CHAT</button>
+<section id="chatPanel" aria-label="Forknite live chat">
+  <header id="chatHeader"><span>FORKNITE CHAT</span><button id="chatClose" type="button">✕</button></header>
+  <div id="chatStatus">Chat needs Firebase setup.</div>
+  <div id="chatMessages" aria-live="polite"><div class="chatLine">Welcome to Forknite chat!</div></div>
+  <form id="chatForm">
+    <input id="chatInput" maxlength="180" autocomplete="off" placeholder="Type a message…" aria-label="Chat message">
+    <button id="chatSend" type="submit">SEND</button>
+  </form>
+  <div id="chatHelp">Be kind. Don't share personal information.</div>
+</section>
+
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+/* FORKNITE LIVE CHAT
+   Setup: create a Firebase project, enable Anonymous Authentication and
+   Cloud Firestore, then replace the placeholder firebaseConfig values below.
+*/
+const firebaseConfig = {
+  apiKey: "PASTE_FIREBASE_API_KEY",
+  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+  projectId: "PASTE_PROJECT_ID",
+  appId: "PASTE_FIREBASE_APP_ID"
+};
+const chatPanel=document.querySelector('#chatPanel');
+const chatToggle=document.querySelector('#chatToggle');
+const chatStatus=document.querySelector('#chatStatus');
+const chatMessages=document.querySelector('#chatMessages');
+const chatForm=document.querySelector('#chatForm');
+const chatInput=document.querySelector('#chatInput');
+chatToggle.addEventListener('click',()=>chatPanel.classList.toggle('open'));
+document.querySelector('#chatClose').addEventListener('click',()=>chatPanel.classList.remove('open'));
+let chatDb=null, chatUser=null, chatReady=false, lastChatSent=0;
+function addChatLine(name,message){
+ const line=document.createElement('div');line.className='chatLine';
+ const author=document.createElement('b');author.textContent=name+':';
+ const body=document.createElement('span');body.textContent=message;
+ line.append(author,body);chatMessages.append(line);
+ while(chatMessages.children.length>60)chatMessages.firstElementChild.remove();
+ chatMessages.scrollTop=chatMessages.scrollHeight;
+}
+chatForm.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const messageText=chatInput.value.trim().slice(0,180);
+ if(!messageText)return;
+ if(!chatReady||!chatDb||!chatUser){chatStatus.textContent='Live chat is not connected yet. Finish Firebase setup.';return;}
+ if(Date.now()-lastChatSent<1000){chatStatus.textContent='Please wait a second before sending again.';return;}
+ lastChatSent=Date.now();
+ const sendButton=document.querySelector('#chatSend');sendButton.disabled=true;
+ try{
+  const {collection,addDoc,serverTimestamp}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+  await addDoc(collection(chatDb,'messages'),{text:messageText,uid:chatUser.uid,name:'Player-'+chatUser.uid.slice(0,4),createdAt:serverTimestamp()});
+  chatInput.value='';chatStatus.textContent='Connected · messages are shared live';
+ }catch(err){console.error('Chat send failed:',err);chatStatus.textContent='Could not send. Check Firebase setup and rules.';}
+ finally{sendButton.disabled=false;}
+});
+async function connectForkniteChat(){
+ if(firebaseConfig.apiKey.startsWith('PASTE_')||firebaseConfig.projectId==='PASTE_PROJECT_ID'){
+  chatStatus.textContent='Firebase setup needed to turn on live chat.';
+  return;
+ }
+ try{
+  const [appMod,authMod,fireMod]=await Promise.all([
+   import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+   import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+   import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+  ]);
+  const app=appMod.initializeApp(firebaseConfig);
+  const auth=authMod.getAuth(app);chatDb=fireMod.getFirestore(app);
+  chatStatus.textContent='Connecting to live chat…';
+  chatUser=await authMod.signInAnonymously(auth);
+  chatReady=true;chatStatus.textContent='Connected · messages are shared live';
+  const q=fireMod.query(fireMod.collection(chatDb,'messages'),fireMod.orderBy('createdAt','desc'),fireMod.limit(40));
+  fireMod.onSnapshot(q,snapshot=>{
+   chatMessages.replaceChildren();
+   const docs=snapshot.docs.slice().reverse();
+   for(const d of docs){const data=d.data();if(typeof data.text==='string'&&typeof data.name==='string')addChatLine(data.name,data.text);}
+  },err=>{console.error('Chat listener failed:',err);chatStatus.textContent='Chat connection error. Check Firestore rules.';});
+ }catch(err){console.error('Firebase chat setup failed:',err);chatStatus.textContent='Could not connect. Check Firebase settings.';}
+}
+connectForkniteChat();
+
 
 const overlay=document.querySelector('#overlay'), startBtn=document.querySelector('#start');
 const loading=document.querySelector('#loading'), stats=document.querySelector('#stats'), healthNum=document.querySelector('#healthNum'), healthbar=document.querySelector('#healthbar'), ammoEl=document.querySelector('#ammo'), zoneText=document.querySelector('#zoneText'), phaseEl=document.querySelector('#phase'), message=document.querySelector('#message'), materialsEl=document.querySelector('#materials');
@@ -275,7 +374,7 @@ function buildForPlayer(kind='wall'){
  if(tooClose){message.textContent='TOO CLOSE TO ANOTHER BUILD';setTimeout(()=>{if(!ended)message.textContent='';},700);return;}
  placeBuildWall(pos.x,pos.z,yaw,'player',kind);
 }
-function begin(){if(started)return;try{started=true;ended=false;loading.textContent='Loading island…';init();overlay.style.display='none';renderer.domElement.requestPointerLock?.();window.addEventListener('resize',resize);document.addEventListener('pointerlockchange',()=>{});document.addEventListener('mousemove',onMouse);document.addEventListener('pointerdown',e=>{if(e.button!==0||ended)return;if(document.pointerLockElement===renderer.domElement||e.target===renderer.domElement){if(!document.pointerLockElement)renderer.domElement.requestPointerLock?.();shoot();}});document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='KeyQ'&&!e.repeat)buildForPlayer('wall');if(e.code==='KeyZ'&&!e.repeat)buildForPlayer('floor');if(e.code==='KeyX'&&!e.repeat)buildForPlayer('stairs');if(e.code==='KeyC'&&!e.repeat)buildForPlayer('cone');if(e.code==='KeyE'&&!e.repeat){holdingChest=true;chestHold=0;}if(e.code==='Digit1')setWeapon('ASSAULT RIFLE');if(e.code==='Digit2')setWeapon('SHOTGUN');if(e.code==='Digit3')setWeapon('SMG');if(e.code==='BracketLeft')cycleSkin(-1);if(e.code==='BracketRight')cycleSkin(1);});document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyE'){holdingChest=false;chestHold=0;document.querySelector('#holdFill').style.width='0%';}});animate();}catch(err){console.error(err);started=false;overlay.style.display='flex';loading.textContent='Could not start the game: '+(err?.message||'graphics initialization failed')+'. Try HIGH graphics or reload.';}}
+function begin(){if(started)return;try{started=true;ended=false;loading.textContent='Loading island…';init();overlay.style.display='none';renderer.domElement.requestPointerLock?.();window.addEventListener('resize',resize);document.addEventListener('pointerlockchange',()=>{});document.addEventListener('mousemove',onMouse);document.addEventListener('pointerdown',e=>{if(e.button!==0||ended)return;if(document.pointerLockElement===renderer.domElement||e.target===renderer.domElement){if(!document.pointerLockElement)renderer.domElement.requestPointerLock?.();shoot();}});document.addEventListener('keydown',e=>{if(e.target.closest?.('#chatPanel'))return;keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='KeyQ'&&!e.repeat)buildForPlayer('wall');if(e.code==='KeyZ'&&!e.repeat)buildForPlayer('floor');if(e.code==='KeyX'&&!e.repeat)buildForPlayer('stairs');if(e.code==='KeyC'&&!e.repeat)buildForPlayer('cone');if(e.code==='KeyE'&&!e.repeat){holdingChest=true;chestHold=0;}if(e.code==='Digit1')setWeapon('ASSAULT RIFLE');if(e.code==='Digit2')setWeapon('SHOTGUN');if(e.code==='Digit3')setWeapon('SMG');if(e.code==='BracketLeft')cycleSkin(-1);if(e.code==='BracketRight')cycleSkin(1);});document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyE'){holdingChest=false;chestHold=0;document.querySelector('#holdFill').style.width='0%';}});animate();}catch(err){console.error(err);started=false;overlay.style.display='flex';loading.textContent='Could not start the game: '+(err?.message||'graphics initialization failed')+'. Try HIGH graphics or reload.';}}
 function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
 function onMouse(e){if(!started||ended||document.pointerLockElement!==renderer.domElement)return;yaw-=e.movementX*.0022;pitch=Math.max(-.65,Math.min(.28,pitch-e.movementY*.0018));}
 function damageNPC(npc,amount,creditedToPlayer=false){
