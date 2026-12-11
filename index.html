@@ -129,12 +129,32 @@
   #chatHelp{padding:0 10px 9px;background:#0b141d;color:#8fa0ac;font-size:9px}
   @media(max-width:600px){#chatToggle{right:8px;top:105px}#chatPanel{right:8px;top:148px}}
 
+
+  /* Friends lobby interface — local preview until a shared backend is connected */
+  #friendsOpen{padding:9px 13px;font-size:12px;background:#24465a;color:#fff;border:1px solid #83c8e855}
+  #friendsPanel{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;background:#050b12cc}
+  #friendsPanel.open{display:flex}
+  .friendsCard{width:min(460px,96vw);max-height:88vh;overflow:auto;padding:22px;background:linear-gradient(145deg,#183246,#101923);border:1px solid #ffca5577;border-radius:10px;box-shadow:0 20px 70px #000c}
+  .friendsTop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .friendsTop h2{margin:0;color:#ffca55;letter-spacing:1px}
+  #friendsClose{padding:6px 10px;font-size:13px}
+  .friendsLabel{display:block;margin:16px 0 6px;color:#c6d4dc;font-size:11px;font-weight:bold;letter-spacing:1px}
+  #playerUsername,#friendUsername{width:100%;padding:11px;background:#0b1722;color:white;border:1px solid #ffffff45;border-radius:5px;font-size:14px}
+  .friendsAddRow{display:flex;gap:7px}
+  .friendsAddRow input{min-width:0;flex:1}
+  #addFriend{padding:10px 12px;font-size:12px}
+  #friendsList{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+  .friendEntry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;background:#263e4d;border-radius:5px;font-size:13px}
+  .friendEntry button{padding:6px 9px;font-size:10px}
+  #friendsNotice{margin-top:12px;color:#f4c66c;font-size:11px;line-height:1.5}
+  .friendsOffline{color:#9cabb5;font-size:10px}
+
 </style>
 </head>
 <body>
 <div id="overlay">
   <div class="lobby">
-    <header class="lobbyTop"><div class="brandmark">FORKNITE <span>ZERO BUILD</span></div><div class="season">ISLAND SEASON · 01</div></header>
+    <header class="lobbyTop"><div class="brandmark">FORKNITE <span>ZERO BUILD</span></div><div style="display:flex;align-items:center;gap:12px"><div class="season">ISLAND SEASON · 01</div><button id="friendsOpen" type="button">👥 FRIENDS</button></div></header>
     <div class="lobbyBody">
       <section class="lobbyMain">
         <div class="eyebrow">BATTLE ROYALE</div>
@@ -168,6 +188,19 @@
       </section>
     </div>
     <footer class="lobbyFooter"><span>FORKNITE IS AN ORIGINAL FAN-MADE GAME PROTOTYPE</span><span>V 0.13 · HIT DETECTION FIX</span></footer>
+  </div>
+</div>
+
+<div id="friendsPanel" role="dialog" aria-modal="true" aria-labelledby="friendsTitle">
+  <div class="friendsCard">
+    <div class="friendsTop"><h2 id="friendsTitle">👥 FRIENDS</h2><button id="friendsClose" type="button">CLOSE ✕</button></div>
+    <label class="friendsLabel" for="playerUsername">YOUR FORKNITE USERNAME</label>
+    <input id="playerUsername" maxlength="16" autocomplete="off" placeholder="Choose a game nickname">
+    <label class="friendsLabel" for="friendUsername">ADD A FRIEND BY USERNAME</label>
+    <div class="friendsAddRow"><input id="friendUsername" maxlength="16" autocomplete="off" placeholder="Classmate's game nickname"><button id="addFriend" type="button">ADD</button></div>
+    <label class="friendsLabel">YOUR FRIENDS</label>
+    <div id="friendsList"></div>
+    <div id="friendsNotice">LOCAL PREVIEW: usernames and this list are saved only in this browser on this device. Friend requests will not reach classmates until a shared online friends server is connected. Use game nicknames only — never enter real names or personal information.</div>
   </div>
 </div>
 <div id="hud">
@@ -531,6 +564,54 @@ function update(dt){
 function animate(){if(ended)return;requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera);}
 document.querySelector('#modeSelect').addEventListener('change',e=>{mode=e.target.value;const labels={solo:['SOLO BATTLE ROYALE','25 RIVALS · BE THE LAST ONE STANDING'],duos:['DUOS BATTLE ROYALE','50 TEAMS · 2 PLAYERS PER TEAM'],trios:['TRIOS BATTLE ROYALE','33 TEAMS · 3 PLAYERS PER TEAM'],squads:['SQUADS BATTLE ROYALE','25 TEAMS · 4 PLAYERS PER TEAM']};document.querySelector('#modeTitle').textContent=labels[mode][0];document.querySelector('#modeSub').textContent=labels[mode][1];});
 document.querySelector('#claimReward').addEventListener('click',()=>{if(level<=bpClaimed){document.querySelector('#bpReward').textContent='No new reward yet — earn more XP!';return;}forkBucks+=level*100;bpClaimed=level;saveProgress();refreshProgress();document.querySelector('#bpReward').textContent='Reward claimed! +'+(level*100)+' Fork Bucks';});
+
+/* Friends UI. This first version stores a private local list only; it does not
+   send friend requests or claim that classmates are online. */
+(function setupFriendsUI(){
+  const panel=document.querySelector('#friendsPanel');
+  const openBtn=document.querySelector('#friendsOpen');
+  const closeBtn=document.querySelector('#friendsClose');
+  const username=document.querySelector('#playerUsername');
+  const friendInput=document.querySelector('#friendUsername');
+  const list=document.querySelector('#friendsList');
+  const notice=document.querySelector('#friendsNotice');
+  if(!panel||!openBtn||!closeBtn||!username||!friendInput||!list)return;
+  let friends=[];
+  try{
+    username.value=localStorage.getItem('forkniteUsername')||'';
+    friends=JSON.parse(localStorage.getItem('forkniteFriends')||'[]');
+    if(!Array.isArray(friends))friends=[];
+  }catch(e){friends=[];}
+  const save=()=>{try{localStorage.setItem('forkniteUsername',username.value.trim());localStorage.setItem('forkniteFriends',JSON.stringify(friends));}catch(e){notice.textContent='Could not save on this device. Browser storage may be disabled.';}};
+  function render(){
+    list.replaceChildren();
+    if(!friends.length){const empty=document.createElement('div');empty.className='friendsOffline';empty.textContent='No friends added yet. Add a game nickname above.';list.appendChild(empty);return;}
+    friends.forEach(name=>{
+      const row=document.createElement('div');row.className='friendEntry';
+      const label=document.createElement('span');label.textContent=name+' · <local list>';
+      const remove=document.createElement('button');remove.type='button';remove.textContent='REMOVE';
+      remove.addEventListener('click',()=>{friends=friends.filter(x=>x!==name);save();render();});
+      row.append(label,remove);list.appendChild(row);
+    });
+  }
+  openBtn.addEventListener('click',()=>{panel.classList.add('open');username.focus();});
+  closeBtn.addEventListener('click',()=>panel.classList.remove('open'));
+  panel.addEventListener('click',e=>{if(e.target===panel)panel.classList.remove('open');});
+  username.addEventListener('change',save);
+  document.querySelector('#addFriend').addEventListener('click',()=>{
+    const name=friendInput.value.trim();
+    const mine=username.value.trim();
+    if(!/^[A-Za-z0-9_]{3,16}$/.test(mine)){notice.textContent='Choose your username first: 3–16 letters, numbers, or underscores.';username.focus();return;}
+    if(!/^[A-Za-z0-9_]{3,16}$/.test(name)){notice.textContent='Friend usernames must be 3–16 letters, numbers, or underscores.';friendInput.focus();return;}
+    if(name.toLowerCase()===mine.toLowerCase()){notice.textContent='You cannot add yourself.';return;}
+    if(friends.some(x=>x.toLowerCase()===name.toLowerCase())){notice.textContent='That nickname is already in your local list.';return;}
+    friends.push(name);friends.sort((a,b)=>a.localeCompare(b));friendInput.value='';save();render();
+    notice.textContent='Added to this device’s local preview. This has not sent a request to your classmate.';
+  });
+  friendInput.addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector('#addFriend').click();});
+  render();
+})();
+
 refreshProgress();
 if(!ownedSkins.includes('jonesy'))ownedSkins.push('jonesy');
 selectSkin(ownedSkins.includes(chosenSkin)?chosenSkin:'jonesy');updateShop();
