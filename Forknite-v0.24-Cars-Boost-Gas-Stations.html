@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FORKNITE — Battle Royale</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111820;color:#fff;font-family:Arial,Helvetica,sans-serif}
+  canvas{display:block} #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 4px #000}
+  .top{position:absolute;top:16px;left:16px;display:flex;gap:10px;align-items:flex-start}
+  .panel{background:#101923d9;border:1px solid #ffffff28;border-radius:9px;padding:10px 13px;backdrop-filter:blur(5px)}
+  #brand{font-weight:1000;font-size:23px;letter-spacing:2px;color:#e9a83c}
+  #stats{font-size:13px;line-height:1.7}
+  #zone{position:absolute;top:16px;right:16px;text-align:right;font-size:13px;line-height:1.7}
+  #bottom{position:absolute;bottom:18px;left:18px;display:flex;gap:10px;align-items:end}
+  .barwrap{width:190px;height:13px;background:#0009;border:1px solid #ffffff70;border-radius:8px;overflow:hidden;margin-top:5px}
+  #healthbar{height:100%;width:100%;background:#40c76b}
+  #crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:25px;color:#fff}
+  #hint{position:absolute;bottom:18px;right:18px;text-align:right;font-size:12px;line-height:1.7;color:#eee}
+  #message{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:26px;font-weight:900;text-align:center;letter-spacing:1px}
+  #overlay{position:fixed;inset:0;background:linear-gradient(130deg,#101923ee,#263747e8);display:flex;align-items:center;justify-content:center;z-index:5}
+  .card{width:min(520px,92vw);padding:30px;border:1px solid #ffffff35;border-radius:16px;background:#111a24f2;box-shadow:0 20px 80px #0009}
+  h1{margin:0;color:#f2b34e;font-size:48px;letter-spacing:4px} .sub{color:#bdc8d1;letter-spacing:2px;font-size:12px;margin:4px 0 22px}
+  button{border:0;border-radius:8px;background:#e4a33e;color:#17202a;font-size:17px;font-weight:900;padding:14px 22px;cursor:pointer}
+  button:hover{background:#ffc45d}.small{font-size:12px;color:#aebbc6;line-height:1.6;margin-top:18px}
+  #loading{color:#e4a33e;font-size:13px;margin-top:12px}
+
+  #overlay{padding:18px;background:radial-gradient(ellipse at 72% 35%,#4a6472aa 0%,transparent 42%),linear-gradient(125deg,#0b121b 0%,#172a38 48%,#111923 100%);overflow:auto}
+  .lobby{width:min(1120px,96vw);min-height:min(690px,94vh);border:1px solid #ffffff30;border-radius:16px;background:linear-gradient(110deg,#101923f5,#1a2b37f2);box-shadow:0 25px 100px #000b;overflow:hidden;display:flex;flex-direction:column}
+  .lobbyTop,.lobbyFooter{display:flex;justify-content:space-between;align-items:center;padding:17px 25px;background:#07101999;border-bottom:1px solid #ffffff20}
+  .brandmark{font-weight:1000;font-size:24px;letter-spacing:3px;color:#f3b54d}.brandmark span{font-size:10px;letter-spacing:2px;color:#c4d0d9;margin-left:10px}
+  .season{font-size:11px;letter-spacing:2px;color:#c0ccd4}
+  .lobbyBody{display:grid;grid-template-columns:.92fr 1.08fr;gap:30px;padding:34px;flex:1}
+  .lobbyMain{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:10px 12px}
+  .eyebrow{font-size:11px;letter-spacing:3px;color:#f0b34b;font-weight:900}
+  .lobbyMain h1{font-size:clamp(46px,6vw,76px);line-height:.88;letter-spacing:-2px;color:#fff;margin:13px 0 18px;text-shadow:0 5px 20px #0009}
+  .lobbyCopy{max-width:370px;color:#c2ced7;line-height:1.55;font-size:15px}
+  .modeTile{width:100%;max-width:400px;display:flex;align-items:center;gap:13px;padding:14px;margin:17px 0 15px;background:linear-gradient(100deg,#2c4352,#1b2a36);border:1px solid #8ba2b333;border-radius:9px}
+  .modeIcon{width:38px;height:38px;display:grid;place-items:center;background:#e9a83c;color:#14202a;border-radius:7px;font-size:21px}
+  .modeTile b{display:block;font-size:12px;letter-spacing:1px}.modeTile small{display:block;color:#aebdc7;font-size:9px;margin-top:5px;letter-spacing:1px}.onlineDot{margin-left:auto;width:9px;height:9px;border-radius:50%;background:#5ee08a;box-shadow:0 0 12px #5ee08a}
+  .playButton{width:100%;max-width:400px;padding:17px 22px;background:linear-gradient(180deg,#ffd36d,#e79a2e);color:#18222b;font-size:22px;letter-spacing:2px;border-radius:7px;box-shadow:0 5px 0 #9b5e1c;transition:transform .12s,filter .12s}
+  .playButton:hover{filter:brightness(1.12);transform:translateY(-2px)}
+  .controlNote{font-size:9px;letter-spacing:1px;color:#8fa0ac;margin-top:25px;line-height:1.8}
+  .loading{color:#f3b54d;font-size:12px;margin-top:15px}
+  .upgradePanel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;width:100%;max-width:400px}
+  .upgradePanel label{font-size:10px;color:#cbd5dc;letter-spacing:1px;display:block;margin-bottom:5px}
+  .upgradePanel select,.upgradePanel button{width:100%;padding:9px;background:#101d28;color:#fff;border:1px solid #ffffff35;border-radius:6px;font-size:12px}
+  .economy{font-size:11px;color:#f5c56c;line-height:1.7;margin-top:8px}
+  .battlepass{grid-column:1/-1;background:#0d1721;border:1px solid #ffffff25;border-radius:7px;padding:9px;color:#dce5eb;font-size:10px;line-height:1.6}
+  .battlepass button{padding:6px 10px;font-size:10px;margin-left:6px}
+  .locker{background:linear-gradient(145deg,#233846bb,#101923cc);border:1px solid #ffffff24;border-radius:12px;padding:20px;display:flex;flex-direction:column;min-width:0}
+  .lockerHeading{display:flex;justify-content:space-between;align-items:end}.lockerHeading h2{font-size:23px;letter-spacing:1px;margin:5px 0 0}.skinCount{font-size:10px;color:#aebbc5;letter-spacing:1px}
+  .skinStage{height:290px;position:relative;overflow:hidden;margin:12px 0 14px;border-radius:9px;background:radial-gradient(ellipse at 50% 72%,#65808d88 0%,transparent 42%),linear-gradient(145deg,#334c5a,#172632 65%,#0f1821)}
+  .skinStage:after{content:"";position:absolute;bottom:25px;left:15%;right:15%;height:22px;border-radius:50%;background:#0008;filter:blur(10px)}
+  .stageGlow{position:absolute;width:230px;height:230px;left:50%;top:48%;transform:translate(-50%,-50%);border-radius:50%;background:#91b4c322;filter:blur(10px)}
+  .skinPreview{position:absolute;z-index:1;left:50%;bottom:24px;width:150px;height:235px;transform:translateX(-50%);filter:drop-shadow(0 8px 8px #0008)}
+  .previewBody{position:absolute;left:43px;top:75px;width:65px;height:82px;border-radius:15px 15px 8px 8px;background:#586d5d;border:3px solid #25343a}
+  .previewHelmet{position:absolute;left:50px;top:27px;width:52px;height:49px;border-radius:48% 48% 35% 35%;background:#4a625d;border:4px solid #263840;z-index:2}
+  .previewHelmet:after{content:"";position:absolute;left:-5px;right:-5px;bottom:5px;height:9px;background:#28383d;border-radius:4px}
+  .previewLeg{position:absolute;top:151px;width:27px;height:72px;background:#313f43;border:3px solid #1d292e;border-radius:4px}
+  .previewLeg.left{left:48px;transform:rotate(3deg)}.previewLeg.right{left:78px;transform:rotate(-3deg)}
+  .previewArm{position:absolute;top:82px;width:23px;height:77px;background:#4c6055;border:3px solid #26363b;border-radius:9px}
+  .previewArm.left{left:24px;transform:rotate(12deg)}.previewArm.right{right:18px;transform:rotate(-17deg)}
+  .previewRifle{position:absolute;z-index:3;top:116px;right:-2px;width:95px;height:10px;background:#1c2529;border:2px solid #657078;transform:rotate(-15deg);border-radius:2px}
+  .selectedTag{position:absolute;bottom:9px;left:12px;font-size:9px;letter-spacing:2px;color:#d8e3e8;z-index:2}
+  .skin-shadow .previewBody,.skin-shadow .previewArm{background:#303b50}.skin-shadow .previewHelmet{background:#202b3d}.skin-shadow .previewLeg{background:#202735}
+  .skin-desert .previewBody,.skin-desert .previewArm{background:#a58a5b}.skin-desert .previewHelmet{background:#b49a67}.skin-desert .previewLeg{background:#756348}
+  .skinGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .skinSwitch{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 12px}.skinSwitch button{padding:8px 14px;font-size:13px}.skinSwitch span{font-size:10px;color:#f3c66d;letter-spacing:1px;min-width:110px;text-align:center}
+  .graphicsSelect{width:100%;padding:9px;background:#101d28;color:#fff;border:1px solid #ffffff35;border-radius:6px;font-size:12px}
+  .skinCard{min-width:0;padding:8px 5px 9px;background:#0d1721;border:1px solid #ffffff24;border-radius:7px;color:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px}
+  .skinCard.selected{border:2px solid #f1b34a;background:#2a3943;box-shadow:0 0 0 1px #f1b34a55}
+  .skinCard:hover{filter:brightness(1.2)}
+  .skinArt{height:62px;width:100%;display:block;position:relative;background:linear-gradient(145deg,#435d69,#172630);border-radius:4px;overflow:hidden}
+  .skinArt i{position:absolute;top:8px;left:calc(50% - 11px);width:22px;height:22px;border-radius:50% 50% 40% 40%;background:#657c70;border:2px solid #26383b}
+  .skinArt b{position:absolute;top:29px;left:calc(50% - 15px);width:30px;height:29px;border-radius:7px 7px 2px 2px;background:#526a5b;border:2px solid #26383b}
+  .shadowArt{background:linear-gradient(145deg,#50546a,#141923)}.shadowArt i,.shadowArt b{background:#343d55}
+  .desertArt{background:linear-gradient(145deg,#8a795d,#302b25)}.desertArt i,.desertArt b{background:#b49a67}
+  .skinName{font-size:9px;font-weight:900;letter-spacing:.5px}.skinCard small{font-size:8px;color:#aebbc5;letter-spacing:.6px}
+  .skinDescription{font-size:10px;color:#f2bd5e;letter-spacing:1px;margin-top:12px}.skinDescription span{color:#b7c3cb;letter-spacing:0}
+  .lobbyFooter{border-top:1px solid #ffffff20;border-bottom:0;color:#81919d;font-size:9px;letter-spacing:1px}
+  #bottom .bucksHud{display:none!important}
+  #survivalHud{position:absolute;left:18px;bottom:100px;display:flex;gap:6px;flex-wrap:wrap;max-width:430px;pointer-events:none}
+  #survivalHud .survivalStat{background:#101923e8;border:1px solid #ffffff45;border-radius:4px;padding:6px 9px;font-size:10px;font-weight:900;letter-spacing:.4px}
+  #survivalHud .survivalStat b{color:#7fdcff}
+  #emotePanel{position:absolute;right:18px;bottom:265px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;background:#101923e8;border:1px solid #ffffff45;padding:8px;border-radius:6px}
+  #emotePanel b{font-size:10px;letter-spacing:2px;color:#ffcf63;text-align:center}
+  #emotePanel button{padding:7px 10px;font-size:11px;min-width:112px}
+  @media(max-width:600px){#survivalHud{left:8px;bottom:155px;max-width:calc(100vw - 16px);gap:3px}#survivalHud .survivalStat{font-size:8px;padding:4px 5px}#emotePanel{right:8px;bottom:250px;padding:5px;gap:4px}#emotePanel button{font-size:9px;padding:6px;min-width:94px}}
+  #chestPrompt{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);display:none;text-align:center;background:#101923e8;border:1px solid #f2bd5e;border-radius:10px;padding:12px 20px;min-width:230px;font-weight:900;letter-spacing:1px}
+  #forkTokenPopup{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:#02070bd9;padding:18px}
+  #forkTokenPopup .tokenCard{width:min(390px,94vw);padding:26px 22px;text-align:center;background:linear-gradient(145deg,#24394a,#101923);border:2px solid #f5c34f;border-radius:16px;box-shadow:0 0 55px #f5b94255,0 18px 55px #000b}
+  #forkTokenPopup .tokenCoin{width:112px;height:112px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;font-size:66px;color:#fff4bd;background:radial-gradient(circle at 35% 28%,#fff2a5,#e6a82e 42%,#8d5512 75%,#f5ce62 78%,#a66a1d 88%);border:7px ridge #ffdf79;box-shadow:0 0 28px #ffc84c88,inset 0 0 12px #fff8}
+  #forkTokenPopup h2{margin:8px 0;color:#ffd66a;font-size:26px;letter-spacing:2px}
+  #forkTokenPopup p{color:#e7edf2;line-height:1.5;margin:10px 0 20px}
+  #forkTokenPopup button{border:0;border-radius:7px;padding:12px 25px;background:#f3b844;color:#17202a;font-weight:900;letter-spacing:1px;cursor:pointer}
+  #chestPrompt small{display:block;color:#e8c477;font-size:11px;margin-top:5px;letter-spacing:1px}
+  #holdTrack{height:7px;background:#35424a;border-radius:9px;margin-top:9px;overflow:hidden}
+  #holdFill{height:100%;width:0;background:#f3b54d}
+  #weaponHud{position:absolute;right:18px;bottom:110px;min-width:205px;text-align:right;background:#101923dc;border:1px solid #ffffff35;border-radius:9px;padding:10px 13px}
+  #weaponHud strong{display:block;font-size:15px;letter-spacing:1px}
+  #weaponHud small{font-size:10px;letter-spacing:2px}
+  .shopBar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px;background:#0d1721;border:1px solid #ffffff24;border-radius:7px;color:#f4c66c;font-size:11px}
+  .shopBar button{padding:8px 12px;font-size:11px}
+  .skinCard.locked{opacity:.72;border-color:#d5aa4c66}
+  @media(max-width:760px){.lobbyBody{grid-template-columns:1fr;gap:18px;padding:18px}.lobby{min-height:0}.lobbyMain{padding:8px}.lobbyMain h1{font-size:48px}.skinStage{height:220px}.lobbyFooter{gap:10px;flex-wrap:wrap}.season{display:none}}
+  /* Bright, readable battle-royale presentation */
+  :root{color-scheme:dark}
+  #overlay{background:radial-gradient(ellipse at 72% 25%,#64b8df55 0%,transparent 40%),radial-gradient(ellipse at 15% 85%,#e7a83b33 0%,transparent 38%),linear-gradient(135deg,#162c3b 0%,#233f50 48%,#101b29 100%)}
+  .lobby{border:2px solid #ffffff40;border-radius:8px;background:linear-gradient(115deg,#152b3bea,#12202df5);box-shadow:0 22px 80px #000b,0 0 45px #53a9d322}
+  .lobbyTop,.lobbyFooter{background:#091522d9}
+  .brandmark{color:#ffca55;text-shadow:0 2px 12px #f4a52b55}
+  .playButton{clip-path:polygon(0 0,100% 0,96% 100%,4% 100%);border-radius:2px;font-size:25px;text-shadow:0 1px #fff8}
+  .modeTile{background:linear-gradient(100deg,#345d72,#1c3548);border-color:#9edaff55;border-radius:4px}
+  .modeIcon{border-radius:3px;background:#ffbd45}
+  .locker{background:linear-gradient(145deg,#203e50dd,#0d1b29ee);border-radius:7px}
+  .skinStage{border-radius:5px;background:radial-gradient(ellipse at 50% 72%,#8fc8df99 0%,transparent 45%),linear-gradient(145deg,#668a99,#263e50 65%,#101c2a);border:1px solid #ffffff30}
+  button,.upgradePanel select{border-radius:4px}
+  .skinCard{border-radius:4px}
+  .skinCard.selected{border-color:#ffca55}
+  .controlNote{font-size:10px;letter-spacing:.5px}
+  #hud .panel,#weaponHud{border-radius:4px;border:1px solid #ffffff45;background:linear-gradient(135deg,#102437eF,#14202ee8);box-shadow:0 3px 14px #0005}
+  #brand{color:#ffca55}
+  #crosshair{font-weight:900;text-shadow:0 0 5px #000,0 0 10px #fff}
+  #chestPrompt{border-radius:4px;box-shadow:0 4px 20px #0008}
+  @media(max-width:600px){.top{top:8px;left:8px;gap:5px}.panel{padding:7px 9px}#stats{font-size:10px}#zone{top:8px;right:8px;font-size:10px}#bottom{left:8px;bottom:8px;gap:5px}#bottom .panel{font-size:10px}.barwrap{width:105px}#weaponHud{right:8px;bottom:105px;min-width:150px;padding:7px}#hint{right:8px;bottom:8px;font-size:9px;max-width:145px}#chestPrompt{top:57%;min-width:205px}}
+
+
+  /* Multiplayer chat */
+  #chatToggle{position:fixed;right:18px;top:125px;z-index:8;pointer-events:auto;padding:10px 14px;background:#e4a33e;color:#17202a;font-size:13px;font-weight:900;border-radius:5px}
+  #chatPanel{position:fixed;right:18px;top:170px;z-index:9;width:min(330px,calc(100vw - 24px));height: min(390px,calc(100vh - 200px));display:none;flex-direction:column;background:#101923f2;border:1px solid #ffca5577;border-radius:8px;box-shadow:0 10px 35px #000b;pointer-events:auto;overflow:hidden}
+  #chatPanel.open{display:flex}
+  #chatHeader{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;background:#203849;border-bottom:1px solid #ffffff25;font-weight:900;letter-spacing:1px}
+  #chatClose{padding:3px 8px;font-size:12px}
+  #chatStatus{padding:6px 10px;color:#f4c66c;font-size:10px;background:#0b141d}
+  #chatMessages{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px;font-size:12px;overflow-wrap:anywhere}
+  .chatLine{padding:7px 9px;background:#263b49;border-radius:5px;line-height:1.4}
+  .chatLine b{color:#ffca55;margin-right:5px}
+  #chatForm{display:flex;gap:6px;padding:9px;background:#0b141d;border-top:1px solid #ffffff25}
+  #chatInput{min-width:0;flex:1;padding:9px;border:1px solid #ffffff35;border-radius:4px;background:#172632;color:white;font-size:12px}
+  #chatSend{padding:8px 10px;font-size:12px}
+  #chatHelp{padding:0 10px 9px;background:#0b141d;color:#8fa0ac;font-size:9px}
+  @media(max-width:600px){#chatToggle{right:8px;top:105px}#chatPanel{right:8px;top:148px}}
+
+
+  /* Friends lobby interface — local preview until a shared backend is connected */
+  #friendsOpen{padding:9px 13px;font-size:12px;background:#24465a;color:#fff;border:1px solid #83c8e855}
+  #friendsPanel{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;background:#050b12cc}
+  #friendsPanel.open{display:flex}
+  .friendsCard{width:min(460px,96vw);max-height:88vh;overflow:auto;padding:22px;background:linear-gradient(145deg,#183246,#101923);border:1px solid #ffca5577;border-radius:10px;box-shadow:0 20px 70px #000c}
+  .friendsTop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .friendsTop h2{margin:0;color:#ffca55;letter-spacing:1px}
+  #friendsClose{padding:6px 10px;font-size:13px}
+  .friendsLabel{display:block;margin:16px 0 6px;color:#c6d4dc;font-size:11px;font-weight:bold;letter-spacing:1px}
+  #playerUsername,#friendUsername{width:100%;padding:11px;background:#0b1722;color:white;border:1px solid #ffffff45;border-radius:5px;font-size:14px}
+  .friendsAddRow{display:flex;gap:7px}
+  .friendsAddRow input{min-width:0;flex:1}
+  #addFriend{padding:10px 12px;font-size:12px}
+  #friendsList{display:flex;flex-direction:column;gap:7px;margin-top:12px}
+  .friendEntry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;background:#263e4d;border-radius:5px;font-size:13px}
+  .friendEntry button{padding:6px 9px;font-size:10px}
+  #friendsNotice{margin-top:12px;color:#f4c66c;font-size:11px;line-height:1.5}
+  .friendsOffline{color:#9cabb5;font-size:10px}
+
+
+  /* Island minimap */
+  #forkniteMinimap{position:fixed;z-index:4;right:18px;top:175px;width:178px;height:178px;border:3px solid #d9e8ed;border-radius:9px;background:#152b35eF;box-shadow:0 5px 22px #0009;pointer-events:none}
+  #forkniteMinimap canvas{width:100%;height:100%;display:block;border-radius:6px}
+  #forkniteMinimap .mapLabel{position:absolute;left:7px;top:5px;font-size:9px;font-weight:1000;letter-spacing:1.5px;color:#fff;text-shadow:0 1px 3px #000}
+  @media(max-width:600px){#forkniteMinimap{top:150px;right:8px;width:128px;height:128px}}
+</style>
+</head>
+<body>
+<div id="overlay">
+  <div class="lobby">
+    <header class="lobbyTop"><div class="brandmark">FORKNITE <span>ZERO BUILD</span></div><div style="display:flex;align-items:center;gap:12px"><div class="season">ISLAND SEASON · 01</div><button id="friendsOpen" type="button">👥 FRIENDS</button></div></header>
+    <div class="lobbyBody">
+      <section class="lobbyMain">
+        <div class="eyebrow">BATTLE ROYALE</div>
+        <h1>READY<br>TO DROP IN?</h1>
+        <p class="lobbyCopy">The island is waiting. Choose your operator, gear up, and be the last one standing.</p>
+        <div class="modeTile"><div class="modeIcon">⚔</div><div><b id="modeTitle">SOLO BATTLE ROYALE</b><small id="modeSub">25 RIVALS · BE THE LAST ONE STANDING</small></div><span class="onlineDot"></span></div>
+        <div class="upgradePanel">
+          <div><label for="modeSelect">GAME MODE</label><select id="modeSelect"><option value="solo">Solos</option><option value="duos">Duos</option><option value="trios">Trios</option><option value="squads">Squads</option></select></div>
+          <div><label for="graphicsSelect">GRAPHICS</label><select id="graphicsSelect" class="graphicsSelect"><option value="performance" selected>PERFORMANCE · RUNS ON MORE PCS</option><option value="balanced">BALANCED</option><option value="high">HIGH</option><option value="4k">4K ULTRA</option></select></div>
+          <div><label>YOUR PROGRESS</label><div class="economy" id="lobbyProgress">LEVEL 1 · 0 XP<br>0 FORK BUCKS</div></div>
+          <div class="battlepass"><b>🎟️ BATTLE PASS</b> · LEVEL <span id="bpLevel">1</span>/100<br><span id="bpReward">Next reward: 100 Fork Bucks</span><button id="claimReward" type="button">CLAIM</button></div>
+        </div>
+        <button id="start" class="playButton">▶ PLAY</button>
+        <div id="loading" class="loading"></div>
+        <div class="controlNote">EASY TO START: WASD MOVE · MOUSE AIM · CLICK FIRE · SHIFT SPRINT · V FIRST/THIRD PERSON · SPACE JUMP<br>PRESS ESC TO RELEASE MOUSE · PERFORMANCE MODE IS BEST FOR OLDER COMPUTERS</div>
+      </section>
+      <section class="locker">
+        <div class="lockerHeading"><div><div class="eyebrow">THE LOCKER</div><h2>CHOOSE YOUR SKIN</h2></div><div class="skinCount">6 OUTFITS</div></div>
+        <div class="skinStage"><div class="stageGlow"></div><div id="skinPreview" class="skinPreview skin-jonesy"><div class="previewHelmet"></div><div class="previewBody"></div><div class="previewLeg left"></div><div class="previewLeg right"></div><div class="previewArm left"></div><div class="previewArm right"></div><div class="previewRifle"></div></div><div class="selectedTag">SELECTED OUTFIT</div></div>
+        <div class="skinSwitch"><button id="skinPrev" type="button">◀ PREVIOUS</button><span id="skinSwitchName">JONESY</span><button id="skinNext" type="button">NEXT ▶</button></div>
+        <div class="skinGrid">
+          <button class="skinCard" data-skin="scout"><span class="skinArt scoutArt"><i></i><b></b></span><span class="skinName">FIELD SCOUT</span><small>RARE · RECON</small></button>
+          <button class="skinCard" data-skin="shadow"><span class="skinArt shadowArt"><i></i><b></b></span><span class="skinName">NIGHT OPS</span><small>EPIC · STEALTH</small></button>
+          <button class="skinCard" data-skin="desert"><span class="skinArt desertArt"><i></i><b></b></span><span class="skinName">DUST RAIDER</span><small>UNCOMMON · DESERT</small></button>
+          <button class="skinCard" data-skin="midas"><span class="skinArt"><i style="background:#e7bd43"></i><b style="background:#b58b24"></b></span><span class="skinName">MIDAS</span><small>LEGENDARY · GOLD</small></button>
+          <button class="skinCard" data-skin="brutus"><span class="skinArt"><i style="background:#a58b72"></i><b style="background:#465a50"></b></span><span class="skinName">BRUTUS</span><small>EPIC · HEAVY</small></button>
+          <button class="skinCard selected" data-skin="jonesy"><span class="skinArt"><i style="background:#d6a47d"></i><b style="background:#6a8a45"></b></span><span class="skinName">JONESY</span><small>CLASSIC · HERO</small></button>
+        </div>
+        <div class="skinDescription" id="skinDescription">JONESY <span>— The classic free starter outfit.</span></div>
+        <div class="shopBar"><span>🛒 SKIN SHOP · <b id="shopBalance">0</b> FORK BUCKS</span><button id="buySkin" type="button">BUY SELECTED SKIN</button></div>
+      </section>
+    </div>
+    <footer class="lobbyFooter"><span>FORKNITE IS AN ORIGINAL FAN-MADE GAME PROTOTYPE</span><span>V 0.13 · HIT DETECTION FIX</span></footer>
+  </div>
+</div>
+
+<div id="friendsPanel" role="dialog" aria-modal="true" aria-labelledby="friendsTitle">
+  <div class="friendsCard">
+    <div class="friendsTop"><h2 id="friendsTitle">👥 FRIENDS</h2><button id="friendsClose" type="button">CLOSE ✕</button></div>
+    <label class="friendsLabel" for="playerUsername">YOUR FORKNITE USERNAME</label>
+    <input id="playerUsername" maxlength="16" autocomplete="off" placeholder="Choose a game nickname">
+    <label class="friendsLabel" for="friendUsername">ADD A FRIEND BY USERNAME</label>
+    <div class="friendsAddRow"><input id="friendUsername" maxlength="16" autocomplete="off" placeholder="Classmate's game nickname"><button id="addFriend" type="button">ADD</button></div>
+    <label class="friendsLabel">YOUR FRIENDS</label>
+    <div id="friendsList"></div>
+    <div id="friendsNotice">LOCAL PREVIEW: usernames and this list are saved only in this browser on this device. Friend requests will not reach classmates until a shared online friends server is connected. Use game nicknames only — never enter real names or personal information.</div>
+  </div>
+</div>
+<div id="forkTokenPopup" role="dialog" aria-modal="true" aria-labelledby="forkTokenTitle"><div class="tokenCard"><div class="tokenCoin" aria-label="Fork Token coin">F</div><h2 id="forkTokenTitle">YOU GOT A FORK TOKEN!</h2><p>Ultra rare! Your Fork Token unlocked the entire item shop.<br><b>Every shop skin is now yours — no Fork Bucks needed!</b></p><button id="forkTokenClose" type="button">LET'S GO!</button></div></div>
+<div id="hud">
+  <div class="top"><div class="panel"><div id="brand">FORKNITE</div><div style="font-size:10px;letter-spacing:2px;color:#b8c3cc">BATTLE ROYALE</div></div>
+  <div class="panel" id="stats">ALIVE: 100<br>ELIMINATIONS: 0<br>WEAPON: ASSAULT RIFLE</div></div>
+  <div class="panel" id="zone">SAFE ZONE<br><b id="zoneText">00:30</b><br><span id="phase">PHASE 1</span></div>
+  <div id="crosshair">+</div><div id="message"></div>
+  <div id="bottom"><div class="panel"><div>HEALTH <b id="healthNum">100</b></div><div class="barwrap"><div id="healthbar"></div></div></div><div class="panel">AMMO<br><b id="ammo">30 / 120</b></div><div class="panel">MATERIALS<br><b id="materials">500</b></div></div>
+  <div id="survivalHud"><div class="survivalStat">🛡️ SHIELD <b id="shieldNum">0</b>/100</div><div class="survivalStat">🩹 MEDKIT <b id="medkitCount">0</b> [7]</div><div class="survivalStat">BANDAGE <b id="bandageCount">0</b> [8]</div><div class="survivalStat">🧪 SMALL SHIELD <b id="smallShieldCount">0</b> [9]</div><div class="survivalStat">🧪 BIG SHIELD <b id="bigShieldCount">0</b> [0]</div></div>
+  <div id="emotePanel"><b>EMOTES</b><button type="button" data-emote="dance">💃 DANCE [4]</button><button type="button" data-emote="wave">👋 WAVE [5]</button><button type="button" data-emote="cheer">🙌 CHEER [6]</button></div>
+  <div id="weaponHud"><small id="weaponRarity">COMMON</small><strong id="weaponName">ASSAULT RIFLE</strong><small id="weaponDamage">DAMAGE 34</small></div>
+  <div id="chestPrompt"><div>INTERACT</div><small>HOLD E TO OPEN CHEST</small><div id="holdTrack"><div id="holdFill"></div></div></div>
+  <div id="hint">WASD MOVE · SHIFT SPRINT<br>CLICK TO FIRE · SPACE JUMP<br><b>Q WALL · Z FLOOR · X STAIRS · C CONE</b><br>HOLD E OPEN CHEST · 1/2/3 WEAPONS<br>7 MEDKIT · 8 BANDAGE · 9 SMALL SHIELD · 0 BIG SHIELD<br>NPC HEALTH BARS ABOVE ENEMIES<br>[ / ] SWITCH OUTFIT</div>
+</div>
+
+<button id="chatToggle" type="button">💬 CHAT</button>
+<section id="chatPanel" aria-label="Forknite live chat">
+  <header id="chatHeader"><span>FORKNITE CHAT</span><button id="chatClose" type="button">✕</button></header>
+  <div id="chatStatus">Chat needs Firebase setup.</div>
+  <div id="chatMessages" aria-live="polite"><div class="chatLine">Welcome to Forknite chat!</div></div>
+  <form id="chatForm">
+    <input id="chatInput" maxlength="180" autocomplete="off" placeholder="Type a message…" aria-label="Chat message">
+    <button id="chatSend" type="submit">SEND</button>
+  </form>
+  <div id="chatHelp">Be kind. Don't share personal information.</div>
+</section>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+/* FORKNITE LIVE CHAT
+   Setup: create a Firebase project, enable Anonymous Authentication and
+   Cloud Firestore, then replace the placeholder firebaseConfig values below.
+*/
+const firebaseConfig = {
+  apiKey: "PASTE_FIREBASE_API_KEY",
+  authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+  projectId: "PASTE_PROJECT_ID",
+  appId: "PASTE_FIREBASE_APP_ID"
+};
+const chatPanel=document.querySelector('#chatPanel');
+const chatToggle=document.querySelector('#chatToggle');
+const chatStatus=document.querySelector('#chatStatus');
+const chatMessages=document.querySelector('#chatMessages');
+const chatForm=document.querySelector('#chatForm');
+const chatInput=document.querySelector('#chatInput');
+chatToggle.addEventListener('click',()=>chatPanel.classList.toggle('open'));
+document.querySelector('#chatClose').addEventListener('click',()=>chatPanel.classList.remove('open'));
+let chatDb=null, chatUser=null, chatReady=false, lastChatSent=0;
+function addChatLine(name,message){
+ const line=document.createElement('div');line.className='chatLine';
+ const author=document.createElement('b');author.textContent=name+':';
+ const body=document.createElement('span');body.textContent=message;
+ line.append(author,body);chatMessages.append(line);
+ while(chatMessages.children.length>60)chatMessages.firstElementChild.remove();
+ chatMessages.scrollTop=chatMessages.scrollHeight;
+}
+chatForm.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const messageText=chatInput.value.trim().slice(0,180);
+ if(!messageText)return;
+ if(!chatReady||!chatDb||!chatUser){chatStatus.textContent='Live chat is not connected yet. Finish Firebase setup.';return;}
+ if(Date.now()-lastChatSent<1000){chatStatus.textContent='Please wait a second before sending again.';return;}
+ lastChatSent=Date.now();
+ const sendButton=document.querySelector('#chatSend');sendButton.disabled=true;
+ try{
+  const {collection,addDoc,serverTimestamp}=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+  await addDoc(collection(chatDb,'messages'),{text:messageText,uid:chatUser.uid,name:'Player-'+chatUser.uid.slice(0,4),createdAt:serverTimestamp()});
+  chatInput.value='';chatStatus.textContent='Connected · messages are shared live';
+ }catch(err){console.error('Chat send failed:',err);chatStatus.textContent='Could not send. Check Firebase setup and rules.';}
+ finally{sendButton.disabled=false;}
+});
+async function connectForkniteChat(){
+ if(firebaseConfig.apiKey.startsWith('PASTE_')||firebaseConfig.projectId==='PASTE_PROJECT_ID'){
+  chatStatus.textContent='Firebase setup needed to turn on live chat.';
+  return;
+ }
+ try{
+  const [appMod,authMod,fireMod]=await Promise.all([
+   import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
+   import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
+   import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+  ]);
+  const app=appMod.initializeApp(firebaseConfig);
+  const auth=authMod.getAuth(app);chatDb=fireMod.getFirestore(app);
+  chatStatus.textContent='Connecting to live chat…';
+  chatUser=await authMod.signInAnonymously(auth);
+  chatReady=true;chatStatus.textContent='Connected · messages are shared live';
+  const q=fireMod.query(fireMod.collection(chatDb,'messages'),fireMod.orderBy('createdAt','desc'),fireMod.limit(40));
+  fireMod.onSnapshot(q,snapshot=>{
+   chatMessages.replaceChildren();
+   const docs=snapshot.docs.slice().reverse();
+   for(const d of docs){const data=d.data();if(typeof data.text==='string'&&typeof data.name==='string')addChatLine(data.name,data.text);}
+  },err=>{console.error('Chat listener failed:',err);chatStatus.textContent='Chat connection error. Check Firestore rules.';});
+ }catch(err){console.error('Firebase chat setup failed:',err);chatStatus.textContent='Could not connect. Check Firebase settings.';}
+}
+connectForkniteChat();
+
+
+const overlay=document.querySelector('#overlay'), startBtn=document.querySelector('#start');
+const loading=document.querySelector('#loading'), stats=document.querySelector('#stats'), healthNum=document.querySelector('#healthNum'), healthbar=document.querySelector('#healthbar'), ammoEl=document.querySelector('#ammo'), zoneText=document.querySelector('#zoneText'), phaseEl=document.querySelector('#phase'), message=document.querySelector('#message'), materialsEl=document.querySelector('#materials');
+let scene,camera,renderer,clock,player,ground,zoneRing,started=false,ended=false;
+let enemies=[],obstacles=[],buildWalls=[],chests=[],loot=[],cars=[],gasStations=[],activeCar=null,carFuel=100,minimapTeammates=[],minimapCanvas=null,minimapCtx=null,firstPerson=false,firstPersonWeapon=null,keys={},holdingChest=null,chestHold=0,yaw=0,pitch=-0.12,health=100,shield=0,medkits=0,bandages=0,smallShields=0,bigShields=0,ammo=30,reserve=120,kills=0,fireCooldown=0,reloadTimer=0,elapsed=0,zoneRadius=180,zoneTarget=180,zonePhase=1,zoneWait=30,playerY=0,vy=0,buildMaterials=500,weapon='ASSAULT RIFLE',weaponDamage=34,mode='solo',playSeconds=0,lastPayout=0,xp=0,level=1,forkBucks=0,bpClaimed=0,forkTokens=0;
+const saved=(()=>{try{return JSON.parse(localStorage.getItem('forkniteSave')||'{}')}catch(e){return {}}})();
+xp=saved.xp||0;level=saved.level||1;forkBucks=saved.forkBucks||0;bpClaimed=saved.bpClaimed||0;forkTokens=saved.forkTokens||0;
+let ownedSkins=forkTokens>0?['scout','shadow','desert','midas','brutus','jonesy']:['scout'];
+const WORLD=220;
+function saveProgress(){try{localStorage.setItem('forkniteSave',JSON.stringify({xp,level,forkBucks,bpClaimed,forkTokens,ownedSkins}));}catch(e){}}
+function addXP(n){xp+=n;let next=level*500;while(xp>=next&&level<100){xp-=next;level++;next=level*500;message.textContent='LEVEL UP! LEVEL '+level;}saveProgress();refreshProgress();}
+function refreshProgress(){const a=document.querySelector('#lobbyProgress');if(a)a.innerHTML='LEVEL '+level+' · '+xp+' XP<br>'+forkBucks+' FORK BUCKS<br>🪙 '+forkTokens+' FORK TOKENS';const b=document.querySelector('#bpLevel');if(b)b.textContent=level;const r=document.querySelector('#bpReward');if(r)r.textContent='Next reward: '+(level*100)+' Fork Bucks';const h=document.querySelector('#shopBalance');if(h)h.textContent=forkBucks;}
+const rand=(a,b)=>a+Math.random()*(b-a);
+function mat(color,rough=.9){return new THREE.MeshStandardMaterial({color,roughness:rough});}
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x91a6b0);scene.fog=new THREE.Fog(0x91a6b0,90,260);
+ camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;applyGraphicsQuality();document.body.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xc8d9e4,0x495344,2.0));
+ const sun=new THREE.DirectionalLight(0xffe3bd,2.3);sun.position.set(-70,120,40);sun.castShadow=graphicsQuality!=='performance';sun.shadow.mapSize.set(graphicsQuality==='4k'?2048:graphicsQuality==='high'?1024:512,graphicsQuality==='4k'?2048:graphicsQuality==='high'?1024:512);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;scene.add(sun);
+ ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500,1,1),mat(0x59684b));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ // More detailed island: roads, forest, and a denser town.
+ const roadMat=mat(0x3d4240), dirt=mat(0x77715b);
+ box(20,.09,500,roadMat,0,.045,0);box(500,.09,15,roadMat,0,.05,0);
+ // Forest trees use layered foliage, textured-looking bark, and varied silhouettes.
+ for(let i=0;i<76;i++){
+  let x=rand(-205,205),z=rand(-205,205);
+  if(Math.abs(x)<20||Math.abs(z)<15)continue;
+  const tree=new THREE.Group();
+  const bark=mat(0x59402d),leafA=mat(0x294b35),leafB=mat(0x3d6842),leafC=mat(0x527a49);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.52,5.2,9),bark);trunk.position.y=2.6;trunk.castShadow=true;tree.add(trunk);
+  for(let j=0;j<4;j++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(rand(2.2,3.1),1),[leafA,leafB,leafC][j%3]);crown.position.set(rand(-.6,.6),4.7+j*1.05,rand(-.6,.6));crown.scale.set(1,1.15,1);crown.castShadow=true;tree.add(crown);}
+  tree.position.set(x,0,z);scene.add(tree);obstacles.push({x,z,r:2.1,d:2.1});
+ }
+ // Buildings have wall sections, doors, windows, roof details, and one chest inside.
+ const buildingColors=[0x8b8170,0x777e7b,0x9b876d,0x6e7778,0x9a9a88];
+ for(let i=0;i<42;i++){
+  let x=rand(-180,180),z=rand(-180,180);
+  if(Math.abs(x)<26&&Math.abs(z)<26){i--;continue;}
+  if(Math.abs(x)<17||Math.abs(z)<13){i--;continue;}
+  const w=rand(10,15),d=rand(9,14),h=rand(5.5,7.5),rot=Math.random()<.5?0:Math.PI/2;
+  const group=new THREE.Group();const wallMat=mat(buildingColors[i%buildingColors.length]),trimMat=mat(0x4b4c48),glass= new THREE.MeshStandardMaterial({color:0x78b7c8,metalness:.25,roughness:.18});
+  const doorW=2.1,th=.55;
+  // Front wall split around a usable doorway.
+  const frontZ=-d/2;
+  const left=new THREE.Mesh(new THREE.BoxGeometry((w-doorW)/2,h,th),wallMat);left.position.set(-(w+doorW)/4,h/2,frontZ);group.add(left);
+  const rightWall=new THREE.Mesh(new THREE.BoxGeometry((w-doorW)/2,h,th),wallMat);rightWall.position.set((w+doorW)/4,h/2,frontZ);group.add(rightWall);
+  const lintel=new THREE.Mesh(new THREE.BoxGeometry(doorW,1.2,th),wallMat);lintel.position.set(0,h-.6,frontZ);group.add(lintel);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(w,h,th),wallMat);back.position.set(0,h/2,d/2);group.add(back);
+  for(const side of [-1,1]){const sideWall=new THREE.Mesh(new THREE.BoxGeometry(th,h,d),wallMat);sideWall.position.set(side*w/2,h/2,0);group.add(sideWall);}
+  // Roof slab with ridge and eaves.
+  const roofMat=mat(i%3===0?0x45494b:i%3===1?0x59483b:0x4d5557);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1.3,.55,d+1.3),roofMat);roof.position.y=h+.25;group.add(roof);
+  const ridge=new THREE.Mesh(new THREE.BoxGeometry(w+1.5,.28,.45),trimMat);ridge.position.set(0,h+.62,0);group.add(ridge);
+  // Door frame and front windows.
+  const door=new THREE.Mesh(new THREE.BoxGeometry(1.45,2.9,.12),mat(0x49382b));door.position.set(0,1.45,frontZ-.32);group.add(door);
+  for(const side of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.35,.12),glass);win.position.set(side*w*.31,3.5,frontZ-.34);group.add(win);const frame=new THREE.Mesh(new THREE.BoxGeometry(2,.12,.18),trimMat);frame.position.set(side*w*.31,4.2,frontZ-.4);group.add(frame);}
+  group.position.set(x,0,z);group.rotation.y=rot;group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(group);
+  const addBlock=(lx,lz,bw,bd)=>{const ox=x+Math.cos(rot)*lx+Math.sin(rot)*lz,oz=z-Math.sin(rot)*lx+Math.cos(rot)*lz;obstacles.push({x:ox,z:oz,r:bw/2+.45,d:bd/2+.45});};
+  addBlock(-(w+doorW)/4,frontZ,(w-doorW)/2,th);addBlock((w+doorW)/4,frontZ,(w-doorW)/2,th);addBlock(0,d/2,w,th);addBlock(-w/2,0,th,d);addBlock(w/2,0,th,d);
+  const chest=new THREE.Group();const chestBase=new THREE.Mesh(new THREE.BoxGeometry(1.55,.8,1.05),mat(0x815022));chestBase.position.y=.55;chest.add(chestBase);const chestLid=new THREE.Mesh(new THREE.BoxGeometry(1.62,.28,1.12),mat(0xe5b54e));chestLid.position.y=1.08;chest.add(chestLid);const latch=new THREE.Mesh(new THREE.BoxGeometry(.22,.32,.12),mat(0x3b4145));latch.position.set(0,.88,-.59);chest.add(latch);
+  const cx=x+Math.cos(rot)*rand(-w*.22,w*.22),cz=z-Math.sin(rot)*rand(-w*.22,w*.22);
+  chest.position.set(cx,0,cz);scene.add(chest);chests.push({mesh:chest,opened:false});
+ }
+ // A few rocks and low cover add shape to the landscape.
+ for(let i=0;i<30;i++){let x=rand(-195,195),z=rand(-195,195);if(Math.abs(x)<22&&Math.abs(z)<22)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1,2.3),0),mat(0x686d68));rock.position.set(x,.7,z);rock.scale.y=.7;rock.castShadow=true;scene.add(rock);obstacles.push({x,z,r:1.5,d:1.5});}
+
+ // Drivable cars and gas stations. Press F near a car to enter/exit; hold B to boost.
+ const carPaint=[0xc44735,0x2874a6,0xd6aa32,0x3d985e,0x444b55];
+ for(let i=0;i<6;i++){
+  const x=i%2===0?rand(-5,5):rand(-5,5),z=-155+i*58;
+  const car=new THREE.Group(),bodyMat=mat(carPaint[i%carPaint.length],.35),glassMat=new THREE.MeshStandardMaterial({color:0x8db7c5,metalness:.25,roughness:.18});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.15,.72,4.2),bodyMat);body.position.y=.85;body.castShadow=true;car.add(body);
+  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.82,2.05),glassMat);cabin.position.set(0,1.55,-.15);cabin.castShadow=true;car.add(cabin);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.78,.13,1.8),bodyMat);roof.position.set(0,2,-.15);car.add(roof);
+  for(const wx of [-1.12,1.12])for(const wz of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.24,12),mat(0x17191b));wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.48,wz);wheel.castShadow=true;car.add(wheel);}
+  const bumper=new THREE.Mesh(new THREE.BoxGeometry(2.2,.22,.18),mat(0x33383a));bumper.position.set(0,.55,2.12);car.add(bumper);
+  car.position.set(x,0,z);scene.add(car);cars.push({mesh:car,speed:0});
+ }
+ // Three roadside fuel stops, each with pumps and a loot chest.
+ for(let i=0;i<3;i++){
+  const x=i===0?-18:i===1?18:-18,z=i===0?-112? -112 : -112 : i===1?65:175;
+  const station=new THREE.Group();
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(23,.18,18),mat(0x77736a));floor.position.y=.09;station.add(floor);
+  const shop=new THREE.Mesh(new THREE.BoxGeometry(8,4.5,6),mat(0xc6bda7));shop.position.set(-6,2.3,-3);shop.castShadow=true;station.add(shop);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(14,.45,10),mat(0xb93d32));roof.position.set(4,4.5,0);roof.castShadow=true;station.add(roof);
+  for(let p=0;p<2;p++){const pump=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.9,.9),mat(0xe8e7df));base.position.y=1; pump.add(base);const screen=new THREE.Mesh(new THREE.BoxGeometry(.7,.38,.06),mat(0x263b43));screen.position.set(0,1.4,.48);pump.add(screen);const hose=new THREE.Mesh(new THREE.TorusGeometry(.28,.045,6,12,Math.PI),mat(0x202326));hose.position.set(.52,.85,.15);hose.rotation.z=Math.PI/2;pump.add(hose);pump.position.set(1+p*5,0,0);station.add(pump);}
+  station.position.set(x,0,z);scene.add(station);gasStations.push({x,z,r:13});
+  const chest=new THREE.Group(),base=new THREE.Mesh(new THREE.BoxGeometry(1.35,.75,1),mat(0x9b632d)),lid=new THREE.Mesh(new THREE.BoxGeometry(1.4,.32,1.05),mat(0xe1ad43));base.position.y=.4;lid.position.y=.94;chest.add(base,lid);chest.position.set(x-6,0,z+5);scene.add(chest);chests.push({mesh:chest,opened:false});
+ }
+ const vehicleHud=document.createElement('div');vehicleHud.id='vehicleHud';vehicleHud.style.cssText='position:fixed;right:22px;bottom:96px;z-index:4;padding:10px 14px;border-radius:9px;background:#101923dd;color:white;font:bold 14px Arial;display:none;pointer-events:none;text-shadow:0 1px 3px #000';document.body.appendChild(vehicleHud);
+
+ // zone ring
+ const ringGeo=new THREE.RingGeometry(0.985,1,128);const ringMat=new THREE.MeshBasicMaterial({color:0x43c9ef,side:THREE.DoubleSide,transparent:true,opacity:.8});
+ zoneRing=new THREE.Mesh(ringGeo,ringMat);zoneRing.rotation.x=-Math.PI/2;zoneRing.position.y=.18;scene.add(zoneRing);
+ // Player soldier
+ player=makeSoldier(0,0,0,skinInfo[chosenSkin].color,true);player.userData.isPlayer=true;setWeapon('ASSAULT RIFLE','COMMON');
+ player.children[2].material=mat(skinInfo[chosenSkin].helmet);
+ // Loot chests placed around the island.
+ for(let i=0;i<22;i++){let x=rand(-175,175),z=rand(-175,175);if(Math.hypot(x,z)<18)continue;const chest=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.5,.8,1),mat(0x9b6a2f));base.position.y=.55;chest.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.55,.25,1.05),mat(0xe0aa42));lid.position.y=1.08;chest.add(lid);chest.position.set(x,0,z);scene.add(chest);chests.push({mesh:chest,opened:false});}
+ const botCounts={solo:99,duos:99,trios:99,squads:99};
+ for(let i=0;i<botCounts[mode];i++){let a=rand(0,Math.PI*2),r=rand(35,190),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)<25){i--;continue;}let bot=makeSoldier(x,0,z,Math.random()<.5?0x5c6548:0x4d5962,false);bot.userData.hp=100;bot.userData.aiTimer=rand(0,3);bot.userData.fire=rand(.4,2);bot.userData.speed=rand(2.3,4);enemies.push(bot);}
+ // Squad markers are map-only placeholders until real online teammates exist.
+ const squadSize={solo:1,duos:2,trios:3,squads:4}[mode]||1;
+ minimapTeammates=Array.from({length:squadSize-1},()=>({x:rand(-150,150),z:rand(-150,150),color:['#ff5b8a','#55e6ff','#ffd447','#b58cff','#65f28b'][Math.floor(Math.random()*5)]}));
+ minimapCanvas=document.querySelector('#forkniteMapCanvas');minimapCtx=minimapCanvas?.getContext('2d');
+ // First-person weapon rig: receiver, barrel, handguard, magazine, stock, grip, sight, and muzzle.
+ firstPersonWeapon=new THREE.Group();
+ const gunDark=mat(0x20272a,.48),gunMetal=mat(0x596166,.32),gunRubber=mat(0x171b1d),gunSight=mat(0x10191d,.2);
+ const part=(geo,material,x,y,z)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;firstPersonWeapon.add(m);return m;};
+ part(new THREE.BoxGeometry(.22,.2,.62),gunDark,0,0,0);
+ part(new THREE.CylinderGeometry(.045,.045,.72,12),gunMetal,0,.035,-.62).rotation.x=Math.PI/2;
+ part(new THREE.BoxGeometry(.19,.13,.48),gunDark,0,-.12,-.35);
+ part(new THREE.BoxGeometry(.16,.32,.19),gunRubber,0,-.28,-.08);
+ part(new THREE.BoxGeometry(.2,.15,.3),gunRubber,0,.02,.38);
+ part(new THREE.BoxGeometry(.13,.11,.18),gunMetal,0,.15,-.08);
+ part(new THREE.BoxGeometry(.11,.07,.08),gunSight,0,.25,-.12);
+ part(new THREE.BoxGeometry(.28,.09,.45),gunDark,0,.14,-.38);
+ part(new THREE.BoxGeometry(.12,.08,.16),gunMetal,0,.18,-.58);
+ camera.add(firstPersonWeapon);firstPersonWeapon.position.set(.38,-.34,-.72);firstPersonWeapon.rotation.y=-.035;
+ clock=new THREE.Clock();
+}
+function makeSoldier(x,y,z,color,isPlayer){
+ const group=new THREE.Group();const uniform=mat(color),dark=mat(0x20282c),skin=mat(0xb58b6a),helmet=mat(isPlayer?0x344c5a:0x41483d);
+ const torso=new THREE.Mesh(new THREE.BoxGeometry(.85,1.15,.48),uniform);torso.position.y=1.45;torso.castShadow=true;group.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.27,10,8),skin);head.position.y=2.2;head.castShadow=true;group.add(head);
+ const helm=new THREE.Mesh(new THREE.SphereGeometry(.3,10,7,0,Math.PI*2,0,Math.PI/2),helmet);helm.position.y=2.28;group.add(helm);
+ for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.BoxGeometry(.3,.85,.34),dark);leg.position.set(s*.23,.48,0);leg.castShadow=true;group.add(leg);let arm=new THREE.Mesh(new THREE.BoxGeometry(.25,.85,.28),uniform);arm.position.set(s*.57,1.48,0);arm.rotation.z=s*-.12;group.add(arm);}
+ const gun=new THREE.Group();
+ const receiver=new THREE.Mesh(new THREE.BoxGeometry(.22,.2,.72),dark);gun.add(receiver);
+ const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.9,10),mat(0x555d60,.35));barrel.rotation.x=Math.PI/2;barrel.position.z=-.72;gun.add(barrel);
+ const mag=new THREE.Mesh(new THREE.BoxGeometry(.16,.38,.22),mat(0x151a1c));mag.position.set(0,-.27,-.08);gun.add(mag);
+ const sight=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.16),mat(0x111719));sight.position.set(0,.16,-.16);gun.add(sight);
+ gun.position.set(.32,1.55,-.63);group.add(gun);
+ group.position.set(x,y,z);scene.add(group);group.userData.hp=100;group.userData.gun=gun;
+ if(!isPlayer){
+  const c=document.createElement('canvas');c.width=160;c.height=42;
+  const ctx=c.getContext('2d');ctx.fillStyle='#101820';ctx.fillRect(0,0,160,42);
+  ctx.fillStyle='#42d66b';ctx.fillRect(3,3,154,15);
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.strokeRect(1,1,158,19);
+  ctx.fillStyle='#ffffff';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('HP 100 / 100',80,31);
+  const tex=new THREE.CanvasTexture(c);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:true}));
+  sprite.scale.set(2.4,.63,1);sprite.position.set(0,2.95,0);group.add(sprite);
+  group.userData.healthCanvas=c;group.userData.healthContext=ctx;group.userData.healthTexture=tex;group.userData.healthSprite=sprite;group.userData.lastHp=100;
+ }
+ return group;
+}
+
+let chosenSkin='jonesy';
+const skinOrder=['scout','shadow','desert','midas','brutus','jonesy'];
+let graphicsQuality='performance';
+function applyGraphicsQuality(){if(!renderer)return;const ratio=graphicsQuality==='4k'?2:graphicsQuality==='high'?1.5:graphicsQuality==='balanced'?1.25:1;const shadows=graphicsQuality!=='performance';renderer.setPixelRatio(Math.min(devicePixelRatio,ratio));renderer.shadowMap.enabled=shadows;renderer.shadowMap.type=THREE.PCFSoftShadowMap;if(scene){scene.traverse(o=>{if(o.isMesh){o.castShadow=shadows;o.receiveShadow=shadows;}if(o.isDirectionalLight){o.castShadow=shadows;o.shadow.mapSize.set(graphicsQuality==='4k'?2048:graphicsQuality==='high'?1024:512,graphicsQuality==='4k'?2048:graphicsQuality==='high'?1024:512);}});}}
+const skinPrices={scout:0,shadow:0,desert:0,midas:0,brutus:0,jonesy:0};
+function updateShop(){const hasToken=forkTokens>0;document.querySelectorAll('.skinCard').forEach(c=>{const id=c.dataset.skin,owned=ownedSkins.includes(id);c.classList.toggle('locked',!owned);const small=c.querySelector('small');if(small)small.textContent=owned?'OWNED':(hasToken?'UNLOCKED':'LOCKED · TOKEN NEEDED');});const b=document.querySelector('#buySkin');const owned=ownedSkins.includes(chosenSkin);b.textContent=owned?'OWNED':(hasToken?'UNLOCK':'FIND FORK TOKEN');b.disabled=owned||!hasToken;const bar=document.querySelector('.shopBar span');if(bar)bar.innerHTML=hasToken?'🪙 FORK TOKEN ACTIVE · ALL SKINS FREE':'🔒 ITEM SHOP LOCKED · FIND A FORK TOKEN';}
+function selectSkin(id){if(!skinInfo[id])return;if(forkTokens<=0&&!ownedSkins.includes(id)){document.querySelector('#skinDescription').innerHTML=skinInfo[id].name+' <span>— Locked. Find a Fork Token to unlock the full shop!</span>';chosenSkin=id;document.querySelectorAll('.skinCard').forEach(c=>c.classList.toggle('selected',c.dataset.skin===id));document.querySelector('#skinSwitchName').textContent=skinInfo[id].name;updateShop();return;}if(!ownedSkins.includes(id)){ownedSkins.push(id);saveProgress();}if(!ownedSkins.includes(id)){document.querySelector('#skinDescription').innerHTML=skinInfo[id].name+' <span>— Shop item · '+skinPrices[id]+' Fork Bucks.</span>';chosenSkin=id;document.querySelectorAll('.skinCard').forEach(c=>c.classList.toggle('selected',c.dataset.skin===id));document.querySelector('#skinSwitchName').textContent=skinInfo[id].name;updateShop();return;}chosenSkin=id;document.querySelectorAll('.skinCard').forEach(c=>c.classList.toggle('selected',c.dataset.skin===id));const preview=document.querySelector('#skinPreview');preview.className='skinPreview skin-'+id;const info=skinInfo[id];document.querySelector('#skinDescription').innerHTML=info.name+' <span>— '+info.desc+'</span>';document.querySelector('#skinSwitchName').textContent=info.name;if(player){const uniform=mat(info.color),helmet=mat(info.helmet);player.children[0].material=uniform;player.children[2].material=helmet;[3,4,5,6].forEach(i=>player.children[i].material=uniform);}updateShop();}
+function cycleSkin(direction){const available=skinOrder.filter(id=>ownedSkins.includes(id));let i=available.indexOf(chosenSkin);i=(i+direction+available.length)%available.length;selectSkin(available[i]||'scout');}
+const skinInfo={
+ scout:{name:'FIELD SCOUT',desc:'Built for the front line.',color:0x586d5d,helmet:0x4a625d},
+ shadow:{name:'NIGHT OPS',desc:'Move quietly. Strike fast.',color:0x303b50,helmet:0x202b3d},
+ desert:{name:'DUST RAIDER',desc:'Made for the harshest terrain.',color:0xa58a5b,helmet:0xb49a67},
+ midas:{name:'MIDAS',desc:'Everything he touches turns to gold.',color:0xb58b24,helmet:0xe7bd43},
+ brutus:{name:'BRUTUS',desc:'Built like a fortress.',color:0x465a50,helmet:0x6d766d},
+ jonesy:{name:'JONESY',desc:'The classic island hero.',color:0x6a8a45,helmet:0x98724c}
+};
+document.querySelectorAll('.skinCard').forEach(card=>card.addEventListener('click',()=>selectSkin(card.dataset.skin)));
+document.querySelector('#buySkin').addEventListener('click',()=>{if(forkTokens<=0)return;if(!ownedSkins.includes(chosenSkin))ownedSkins.push(chosenSkin);saveProgress();refreshProgress();selectSkin(chosenSkin);});
+document.querySelector('#forkTokenClose').addEventListener('click',()=>{document.querySelector('#forkTokenPopup').style.display='none';});
+function unlockFullShop(){ownedSkins=['scout','shadow','desert','midas','brutus','jonesy'];saveProgress();refreshProgress();updateShop();selectSkin(chosenSkin);document.querySelector('#forkTokenPopup').style.display='flex';}
+document.querySelector('#skinPrev').addEventListener('click',()=>cycleSkin(-1));
+document.querySelector('#skinNext').addEventListener('click',()=>cycleSkin(1));
+document.querySelector('#graphicsSelect').addEventListener('change',e=>{graphicsQuality=e.target.value;if(renderer)applyGraphicsQuality();const notes={performance:'Performance mode: lighter graphics and fewer effects for more computers.',balanced:'Balanced graphics selected.',high:'High graphics selected.', '4k':'4K Ultra selected — requires a powerful computer and high-resolution display.'};document.querySelector('#loading').textContent=notes[graphicsQuality]||'';});
+
+function placeBuildWall(x,z,angle,owner='player',kind='wall'){
+ if(buildMaterials<10 && owner==='player'){message.textContent='NOT ENOUGH MATERIALS';setTimeout(()=>{if(!ended)message.textContent='';},900);return false;}
+ const wallMat=mat(owner==='player'?0x8a7655:0x697c72);
+ let geo=kind==='floor'?new THREE.BoxGeometry(4.2,.22,4.2):kind==='stairs'?new THREE.BoxGeometry(4.2,1.2,3.8):kind==='cone'?new THREE.ConeGeometry(2.9,2.4,4):new THREE.BoxGeometry(4.2,3.1,.32);
+ const wallMesh=new THREE.Mesh(geo,wallMat);
+ wallMesh.position.set(x,kind==='floor'?.25:kind==='stairs'?.65:kind==='cone'?1.2:1.55,z);wallMesh.rotation.y=angle;wallMesh.castShadow=true;wallMesh.receiveShadow=true;
+ if(kind==='stairs')wallMesh.rotation.x=-.28;scene.add(wallMesh);
+ const trim=new THREE.Mesh(new THREE.BoxGeometry(4.28,.12,.22),mat(0x3e4544));
+ trim.position.set(x,kind==='wall'?3.12:kind==='floor'?.38:kind==='stairs'?1.25:2.35,z);trim.rotation.y=angle;scene.add(trim);
+ buildWalls.push({mesh:wallMesh,trim,owner,hp:owner==='player'?220:150,kind});
+ if(owner==='player'){buildMaterials-=10;materialsEl.textContent=buildMaterials;message.textContent=kind.toUpperCase()+' BUILT';setTimeout(()=>{if(!ended)message.textContent='';},650);}
+ return true;
+}
+function buildForPlayer(kind='wall'){
+ if(!started||ended||!player)return;
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const pos=player.position.clone().addScaledVector(forward,4.2);
+ pos.x=Math.round(pos.x/2)*2;pos.z=Math.round(pos.z/2)*2;
+ if(Math.hypot(pos.x,pos.z)>WORLD-5)return;
+ const tooClose=buildWalls.some(w=>w.mesh.position.distanceTo(pos)<3.2);
+ if(tooClose){message.textContent='TOO CLOSE TO ANOTHER BUILD';setTimeout(()=>{if(!ended)message.textContent='';},700);return;}
+ placeBuildWall(pos.x,pos.z,yaw,'player',kind);
+}
+function buildGroundHeightAt(x,z){
+ let height=0;
+ for(const w of buildWalls){
+  if(w.kind!=='floor'&&w.kind!=='stairs')continue;
+  const dx=x-w.mesh.position.x,dz=z-w.mesh.position.z,a=w.mesh.rotation.y;
+  const lx=Math.cos(a)*dx-Math.sin(a)*dz;
+  const lz=Math.sin(a)*dx+Math.cos(a)*dz;
+  if(Math.abs(lx)>2.05)continue;
+  if(w.kind==='floor'){
+   if(Math.abs(lz)<=2.05)height=Math.max(height,.36);
+  }else if(Math.abs(lz)<=1.85){
+   const stairTop=w.mesh.position.y+Math.cos(.28)*.6+Math.sin(.28)*lz;
+   height=Math.max(height,stairTop);
+  }
+ }
+ return height;
+}
+function begin(){if(started)return;try{started=true;ended=false;loading.textContent='Loading island…';init();overlay.style.display='none';renderer.domElement.requestPointerLock?.();window.addEventListener('resize',resize);document.addEventListener('pointerlockchange',()=>{});document.addEventListener('mousemove',onMouse);document.addEventListener('pointerdown',e=>{if(e.button!==0||ended)return;if(document.pointerLockElement===renderer.domElement||e.target===renderer.domElement){if(!document.pointerLockElement)renderer.domElement.requestPointerLock?.();shoot();}});document.addEventListener('keydown',e=>{if(e.target.closest?.('#chatPanel'))return;keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='KeyF'&&!e.repeat){if(activeCar){activeCar=null;player.visible=true;message.textContent='EXITED VEHICLE';}else{let nearest=null,bd=9;for(const c of cars){const d=c.mesh.position.distanceTo(player.position);if(d<bd){bd=d;nearest=c;}}if(nearest){activeCar=nearest;player.visible=false;message.textContent='VEHICLE ENTERED · B TO BOOST';}}}if(e.code==='KeyV'){firstPerson=!firstPerson;message.textContent=firstPerson?'FIRST-PERSON MODE':'THIRD-PERSON MODE';setTimeout(()=>{if(!ended)message.textContent='';},900);}if(e.code==='KeyQ'&&!e.repeat)buildForPlayer('wall');if(e.code==='KeyZ'&&!e.repeat)buildForPlayer('floor');if(e.code==='KeyX'&&!e.repeat)buildForPlayer('stairs');if(e.code==='KeyC'&&!e.repeat)buildForPlayer('cone');if(e.code==='KeyE'&&!e.repeat){holdingChest=true;chestHold=0;}if(e.code==='Digit1')setWeapon('ASSAULT RIFLE');if(e.code==='Digit2')setWeapon('SHOTGUN');if(e.code==='Digit3')setWeapon('SMG');if(e.code==='Digit4')playEmote('dance');if(e.code==='Digit5')playEmote('wave');if(e.code==='Digit6')playEmote('cheer');if(e.code==='Digit7')useMedkit();if(e.code==='Digit8')useBandage();if(e.code==='Digit9')useSmallShield();if(e.code==='Digit0')useBigShield();if(e.code==='BracketLeft')cycleSkin(-1);if(e.code==='BracketRight')cycleSkin(1);});document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyE'){holdingChest=false;chestHold=0;document.querySelector('#holdFill').style.width='0%';}});animate();}catch(err){console.error(err);started=false;overlay.style.display='flex';loading.textContent='Could not start the game: '+(err?.message||'graphics initialization failed')+'. Try HIGH graphics or reload.';}}
+function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+function onMouse(e){if(!started||ended||document.pointerLockElement!==renderer.domElement)return;yaw-=e.movementX*.0022;pitch=Math.max(-.65,Math.min(.28,pitch-e.movementY*.0018));}
+function damageNPC(npc,amount,creditedToPlayer=false){
+ if(!npc||!npc.visible||npc.userData.hp<=0)return;
+ npc.userData.hp=Math.max(0,npc.userData.hp-amount);
+ updateNPCHealthBar(npc);
+ if(npc.userData.hp<=0){
+  npc.userData.hp=0;
+  npc.visible=false;
+  if(creditedToPlayer){kills++;addXP(100);forkBucks+=10;saveProgress();refreshProgress();}
+ }
+}
+function updateNPCHealthBar(npc){
+ const ctx=npc.userData.healthContext,canvas=npc.userData.healthCanvas;
+ if(!ctx||!canvas)return;
+ const hp=Math.max(0,Math.min(100,npc.userData.hp));
+ ctx.clearRect(0,0,160,42);
+ ctx.fillStyle='#101820';ctx.fillRect(0,0,160,42);
+ ctx.fillStyle=hp>60?'#42d66b':hp>30?'#f0bd42':'#ed5148';
+ ctx.fillRect(3,3,154*(hp/100),15);
+ ctx.strokeStyle='#ffffff';ctx.lineWidth=2;ctx.strokeRect(1,1,158,19);
+ ctx.fillStyle='#ffffff';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('HP '+Math.ceil(hp)+' / 100',80,31);
+ npc.userData.healthTexture.needsUpdate=true;
+}
+function shoot(){
+ if(!started||ended||reloadTimer>0||fireCooldown>0)return;
+ if(ammo<=0){reload();return;}
+ ammo--;fireCooldown=weapon==='SHOTGUN'?.65:weapon==='SMG'?.075:.13;ammoEl.textContent=ammo+' / '+reserve;
+ const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);
+ const ray=new THREE.Raycaster(origin,dir,0,130);
+ const wallHits=ray.intersectObjects(buildWalls.map(w=>w.mesh),false);
+ const wallDistance=wallHits.length?wallHits[0].distance:130;
+ // Test the aim ray against a vertical capsule for each NPC. This covers the
+ // whole character (head, torso and legs), rather than a single fragile point.
+ let best=null,bestDistance=Infinity;
+ const pointOnRay=new THREE.Vector3(),pointOnBody=new THREE.Vector3();
+ for(const npc of enemies){
+  if(!npc.visible||npc.userData.hp<=0)continue;
+  const base=npc.getWorldPosition(new THREE.Vector3());
+  const feet=base.clone().add(new THREE.Vector3(0,.28,0));
+  const head=base.clone().add(new THREE.Vector3(0,2.38,0));
+  const distanceSq=ray.ray.distanceSqToSegment(feet,head,pointOnRay,pointOnBody);
+  const along=pointOnRay.clone().sub(origin).dot(dir);
+  // A generous 0.9-unit body radius makes hits register without requiring
+  // pixel-perfect aiming, while still requiring the crosshair to be close.
+  if(along>0&&along<wallDistance&&along<130&&distanceSq<.9*.9&&along<bestDistance){best=npc;bestDistance=along;}
+ }
+ if(best){
+  const dealt=weaponDamage;
+  damageNPC(best,dealt,true);
+  message.textContent=best.userData.hp>0?'HIT! -'+dealt+' · NPC HP: '+Math.ceil(best.userData.hp)+'/100':'ELIMINATED! +100 XP';
+  message.style.color='#8cff8c';
+ }else{
+  message.textContent='';
+ }
+ if(window._hitMessageTimer)clearTimeout(window._hitMessageTimer);
+ window._hitMessageTimer=setTimeout(()=>{if(!ended){message.textContent='';message.style.color='';}},850);
+}
+
+const rarityInfo={UNCOMMON:{color:'#aeb5bd',hex:0xaeb5bd},COMMON:{color:'#38d66b',hex:0x38d66b},RARE:{color:'#39a8ff',hex:0x39a8ff},EPIC:{color:'#b56aff',hex:0xb56aff},LEGENDARY:{color:'#ff922e',hex:0xff922e},MYTHIC:{color:'#fff500',hex:0xfff500}};
+const weaponRarities=['UNCOMMON','COMMON','RARE','EPIC','LEGENDARY','MYTHIC'];
+function setWeapon(name,rarity='COMMON'){weapon=name;weaponDamage=name==='SHOTGUN'?65:name==='SMG'?18:name==='SNIPER RIFLE'?90:34;const info=rarityInfo[rarity]||rarityInfo.COMMON;const r=document.querySelector('#weaponRarity'),n=document.querySelector('#weaponName'),d=document.querySelector('#weaponDamage');if(r){r.textContent=rarity;r.style.color=info.color;}if(n){n.textContent=name;n.style.color=info.color;}if(d)d.textContent='DAMAGE '+weaponDamage;if(player&&player.userData.gun){player.userData.gun.material=mat(info.hex);player.userData.gun.scale.set(1,1,name==='SHOTGUN'?1.25:name==='SNIPER RIFLE'?1.55:1);}}
+function nearestChest(){if(!player)return null;return chests.filter(x=>!x.opened).sort((a,b)=>a.mesh.position.distanceTo(player.position)-b.mesh.position.distanceTo(player.position))[0]||null;}
+function refreshSurvivalHud(){document.querySelector('#shieldNum').textContent=shield;document.querySelector('#medkitCount').textContent=medkits;document.querySelector('#bandageCount').textContent=bandages;document.querySelector('#smallShieldCount').textContent=smallShields;document.querySelector('#bigShieldCount').textContent=bigShields;}
+function completeChestOpen(c){if(!c||c.opened)return;c.opened=true;c.mesh.children[1].rotation.x=-1;const roll=Math.random();if(roll<.16){reserve+=60;message.textContent='CHEST: +60 AMMO';}else if(roll<.29){buildMaterials+=80;message.textContent='CHEST: +80 MATERIALS';}else if(roll<.43){medkits++;message.textContent='CHEST: MEDKIT FOUND!';}else if(roll<.59){bandages+=3;message.textContent='CHEST: 3 BANDAGES FOUND!';}else if(roll<.74){smallShields+=2;message.textContent='CHEST: 2 SMALL SHIELD POTIONS!';}else if(roll<.86){bigShields++;message.textContent='CHEST: BIG SHIELD POTION!';}else{const names=['ASSAULT RIFLE','SHOTGUN','SMG','SNIPER RIFLE'];const name=names[Math.floor(Math.random()*names.length)];const rarity=weaponRarities[Math.floor(Math.random()*weaponRarities.length)];setWeapon(name,rarity);ammo=Math.max(ammo,name==='SHOTGUN'?8:20);message.textContent='CHEST: '+rarity+' '+name+' FOUND';}if(Math.random()<1/750000000000&&forkTokens===0){forkTokens++;unlockFullShop();message.textContent='ULTRA RARE FORK TOKEN FOUND!';}ammoEl.textContent=ammo+' / '+reserve;materialsEl.textContent=buildMaterials;refreshSurvivalHud();}
+function openNearestChest(){const c=nearestChest();if(c&&c.mesh.position.distanceTo(player.position)<=7)completeChestOpen(c);}
+function reload(){if(reloadTimer>0||ammo===30||reserve<=0)return;reloadTimer=1.5;message.textContent='RELOADING';setTimeout(()=>{message.textContent='';},900);}
+function hurt(n){let damage=n;if(shield>0){const absorbed=Math.min(shield,damage);shield-=absorbed;damage-=absorbed;}health=Math.max(0,health-damage);healthNum.textContent=Math.ceil(health);healthbar.style.width=health+'%';refreshSurvivalHud();if(health<=0)finish(false);}
+function useMedkit(){if(medkits<=0||health>=100){message.textContent=medkits<=0?'NO MEDKITS':'HEALTH ALREADY FULL';return;}health=Math.min(100,health+100);medkits--;healthNum.textContent=Math.ceil(health);healthbar.style.width=health+'%';message.textContent='MEDKIT USED · HEALTH RESTORED';refreshSurvivalHud();}
+function useBandage(){if(bandages<=0||health>=75){message.textContent=bandages<=0?'NO BANDAGES':'BANDAGES ONLY WORK UP TO 75 HP';return;}health=Math.min(75,health+15);bandages--;healthNum.textContent=Math.ceil(health);healthbar.style.width=health+'%';message.textContent='+15 HEALTH · BANDAGE USED';refreshSurvivalHud();}
+function useSmallShield(){if(smallShields<=0||shield>=50){message.textContent=smallShields<=0?'NO SMALL SHIELDS':'SMALL SHIELD CAP IS 50';return;}shield=Math.min(50,shield+25);smallShields--;message.textContent='+25 SHIELD · SMALL POTION';refreshSurvivalHud();}
+function useBigShield(){if(bigShields<=0||shield>=100){message.textContent=bigShields<=0?'NO BIG SHIELD POTIONS':'SHIELD ALREADY FULL';return;}shield=Math.min(100,shield+50);bigShields--;message.textContent='+50 SHIELD · BIG POTION';refreshSurvivalHud();}
+function finish(win){if(ended)return;ended=true;addXP(win?250:50);forkBucks+=win?200:25;saveProgress();refreshProgress();document.exitPointerLock?.();message.textContent=win?'VICTORY ROYALE!':'ELIMINATED';setTimeout(()=>{overlay.style.display='flex';overlay.querySelector('h1').textContent=win?'VICTORY!':'FORKNITE';overlay.querySelector('p').textContent=win?'You survived the battle. Champion!':'You were eliminated. Try another drop.';startBtn.textContent='PLAY AGAIN';startBtn.onclick=()=>location.reload();},1200);}
+function update(dt){
+ elapsed+=dt;playSeconds+=dt;fireCooldown=Math.max(0,fireCooldown-dt);
+ const nearby=nearestChest(),prompt=document.querySelector('#chestPrompt');
+ if(nearby&&nearby.mesh.position.distanceTo(player.position)<=7){prompt.style.display='block';if(holdingChest){chestHold+=dt;document.querySelector('#holdFill').style.width=Math.min(100,chestHold/1.25*100)+'%';if(chestHold>=1.25){completeChestOpen(nearby);holdingChest=false;chestHold=0;prompt.style.display='none';document.querySelector('#holdFill').style.width='0%';}}else{chestHold=0;document.querySelector('#holdFill').style.width='0%';}}
+ else{prompt.style.display='none';chestHold=0;holdingChest=false;document.querySelector('#holdFill').style.width='0%';}
+ if(playSeconds-lastPayout>=600){lastPayout+=600;forkBucks+=100;addXP(100);saveProgress();refreshProgress();message.textContent='10 MINUTES PLAYED: +100 FORK BUCKS!';}
+ if(reloadTimer>0){reloadTimer-=dt;if(reloadTimer<=0){let n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;ammoEl.textContent=ammo+' / '+reserve;message.textContent='';}}
+ // Player movement
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=new THREE.Vector3();
+ if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);
+ if(activeCar){
+  const boost=!!keys.KeyB&&carFuel>0,accel=boost?24:12,maxSpeed=boost?34:19;
+  if(keys.KeyW)activeCar.speed=Math.min(maxSpeed,activeCar.speed+accel*dt);else if(keys.KeyS)activeCar.speed=Math.max(-9,activeCar.speed-accel*dt);else activeCar.speed*=Math.pow(.94,dt*60);
+  if(boost&&Math.abs(activeCar.speed)>.1)carFuel=Math.max(0,carFuel-10*dt);
+  if(keys.KeyA)yaw+=1.8*dt*(activeCar.speed>=0?1:-1);if(keys.KeyD)yaw-=1.8*dt*(activeCar.speed>=0?1:-1);
+  const drive=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)).multiplyScalar(activeCar.speed*dt);
+  const next=player.position.clone().add(drive);if(Math.abs(next.x)<WORLD-5&&Math.abs(next.z)<WORLD-5){player.position.copy(next);activeCar.mesh.position.copy(player.position);activeCar.mesh.rotation.y=yaw;}
+  player.position.y=0;playerY=0;vy=0;
+ }else if(move.lengthSq()>0){move.normalize().multiplyScalar((keys.ShiftLeft?10:6)*dt);const next=player.position.clone().add(move);const blocked=obstacles.some(o=>Math.abs(next.x-o.x)<o.r+0.7&&Math.abs(next.z-o.z)<o.d+0.7)||buildWalls.some(w=>w.kind==='wall'&&Math.abs(next.x-w.mesh.position.x)<2.3&&Math.abs(next.z-w.mesh.position.z)<2.3);if(!blocked)player.position.add(move);}
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-WORLD+5,WORLD-5);player.position.z=THREE.MathUtils.clamp(player.position.z,-WORLD+5,WORLD-5);
+ const buildGround=buildGroundHeightAt(player.position.x,player.position.z);if(keys.Space&&playerY<=buildGround+0.04)vy=7.5;vy-=18*dt;playerY+=vy*dt;if(playerY<buildGround){playerY=buildGround;vy=0;}else if(playerY<0){playerY=0;vy=0;}
+ player.position.y=playerY;player.rotation.y=yaw;
+ // Refuel automatically while parked inside a gas station.
+ if(gasStations.some(g=>Math.hypot(player.position.x-g.x,player.position.z-g.z)<g.r)&&!keys.KeyB)carFuel=Math.min(100,carFuel+24*dt);
+ vehicleHud.style.display=activeCar?'block':'none';
+ if(activeCar)vehicleHud.innerHTML='🚗 DRIVING · F EXIT<br>FUEL: '+Math.ceil(carFuel)+'%'+(keys.KeyB&&carFuel>0?' · BOOSTING':'')+'<br><span style="font-weight:normal">Hold B to boost</span>';
+ // Camera over shoulder
+ const target=player.position.clone().add(new THREE.Vector3(0,1.65+playerY,0));
+ if(activeCar){firstPerson=false;camera.position.copy(player.position).add(new THREE.Vector3(0,5,10).applyAxisAngle(new THREE.Vector3(0,1,0),yaw));camera.lookAt(player.position.clone().add(new THREE.Vector3(0,1,0)));player.visible=false;if(firstPersonWeapon)firstPersonWeapon.visible=false;}else if(firstPerson){camera.position.copy(player.position).add(new THREE.Vector3(0,1.62+playerY,0));camera.lookAt(camera.position.clone().add(new THREE.Vector3(-Math.sin(yaw)*10,Math.sin(pitch)*8,-Math.cos(yaw)*10)));player.visible=false;if(firstPersonWeapon)firstPersonWeapon.visible=true;}
+ else{const offset=new THREE.Vector3(0,2.4,7.5);offset.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.copy(target).add(offset);camera.lookAt(target.clone().add(new THREE.Vector3(-Math.sin(yaw)*10,Math.sin(pitch)*8,-Math.cos(yaw)*10)));player.visible=true;if(firstPersonWeapon)firstPersonWeapon.visible=false;}
+ // AI: rival fighters now acquire and fight the nearest opponent, not just the player.
+ for(const b of enemies){
+  if(!b.visible||b.userData.hp<=0)continue;
+  b.userData.aiTimer-=dt;
+  b.userData.fire-=dt;
+
+  // Pick the nearest living combatant in range. Bots can target other bots;
+  // the player is simply another possible target rather than everyone's default target.
+  let target=null, bestDist=62;
+  const playerDist=b.position.distanceTo(player.position);
+  if(playerDist<bestDist){target=player;bestDist=playerDist;}
+  for(const rival of enemies){
+   if(rival===b||!rival.visible||rival.userData.hp<=0)continue;
+   const d=b.position.distanceTo(rival.position);
+   if(d<bestDist){target=rival;bestDist=d;}
+  }
+
+  if(b.userData.aiTimer<=0){
+   b.userData.aiTimer=rand(1.2,2.8);
+   b.userData.wander=rand(-Math.PI,Math.PI);
+  }
+
+  let moveAngle=b.userData.wander, speed=b.userData.speed*.55;
+  if(target){
+   const dx=target.position.x-b.position.x, dz=target.position.z-b.position.z;
+   moveAngle=Math.atan2(dx,dz);
+   // Rival fighters occasionally throw up cover when a threat is close.
+   if(bestDist<30&&b.userData.buildCooldown<=0){
+    const wallX=b.position.x+Math.sin(moveAngle)*2.7;
+    const wallZ=b.position.z+Math.cos(moveAngle)*2.7;
+    const crowded=buildWalls.some(w=>w.mesh.position.distanceTo(new THREE.Vector3(wallX,0,wallZ))<3.4);
+    if(!crowded)placeBuildWall(wallX,wallZ,moveAngle,'npc');
+    b.userData.buildCooldown=rand(7,13);
+   }
+   // Close the distance, but strafe/back off when too close.
+   if(bestDist>18)speed=b.userData.speed;
+   else if(bestDist<9)speed=-b.userData.speed*.65;
+   else speed=b.userData.speed*.18;
+   if(b.userData.fire<=0){
+    b.userData.fire=rand(1.0,2.1);
+    // Imperfect aim gives the player time to react and lets bot fights play out.
+    if(Math.random()<.34){
+     const damage=rand(8,15);
+     if(target===player)hurt(damage);
+     else {
+      damageNPC(target,damage,false);
+     }
+    }
+   }
+  }
+  b.position.x+=Math.sin(moveAngle)*speed*dt;
+  b.position.z+=Math.cos(moveAngle)*speed*dt;
+  b.rotation.y=moveAngle+Math.PI;
+
+  // Storm damage applies to every rival, including those fighting elsewhere.
+  if(Math.hypot(b.position.x,b.position.z)>zoneRadius){
+   damageNPC(b,dt*4,false);
+  }
+ }
+ // Safe zone countdown and shrink
+ zoneWait-=dt;if(zoneWait<=0&&zoneRadius>28){zonePhase++;zoneTarget=Math.max(28,zoneRadius*.72);zoneWait=38;message.textContent='SAFE ZONE IS SHRINKING';setTimeout(()=>{if(!ended)message.textContent='';},1800);}
+ if(zoneWait>0&&zoneRadius>zoneTarget)zoneRadius=Math.max(zoneTarget,zoneRadius-dt*1.8);
+ zoneRing.scale.set(zoneRadius,zoneRadius,zoneRadius);zoneText.textContent=Math.max(0,Math.ceil(zoneWait))+'s';phaseEl.textContent='PHASE '+zonePhase;
+ if(Math.hypot(player.position.x,player.position.z)>zoneRadius)hurt(dt*5);
+ let alive=enemies.filter(e=>e.visible&&e.userData.hp>0).length+1;
+ stats.innerHTML='ALIVE: '+alive+' / 100<br>ELIMINATIONS: '+kills;
+ materialsEl.textContent=buildMaterials;
+ if(alive<=1)finish(true);
+}
+function playEmote(name){if(!player||!started||ended)return;player.userData.emote=name;player.userData.emoteTime=name==='dance'?4:2;message.textContent=({dance:'💃 DANCE!',wave:'👋 HELLO!',cheer:'🙌 LET’S GO!'})[name]||'EMOTE!';}
+document.querySelectorAll('#emotePanel button').forEach(btn=>btn.addEventListener('click',()=>playEmote(btn.dataset.emote)));
+function updateEmote(dt){if(!player)return;const name=player.userData.emote;if(!name)return;const t=player.userData.emoteTime||0;player.userData.emoteTime=Math.max(0,t-dt);const phase=performance.now()/1000;const left=player.children[4],right=player.children[6],torso=player.children[0],legA=player.children[3],legB=player.children[5];if(name==='dance'){left.rotation.z=Math.sin(phase*9)*.9-.7;right.rotation.z=Math.sin(phase*9+Math.PI)*.9+.7;legA.rotation.x=Math.sin(phase*9)*.45;legB.rotation.x=-Math.sin(phase*9)*.45;torso.rotation.y=Math.sin(phase*4)*.25;player.position.y=Math.abs(Math.sin(phase*9))*.18;}else if(name==='wave'){right.rotation.z=-2.2+Math.sin(phase*12)*.45;left.rotation.z=.2;}else if(name==='cheer'){left.rotation.z=2.5+Math.sin(phase*8)*.15;right.rotation.z=-2.5-Math.sin(phase*8)*.15;torso.rotation.z=Math.sin(phase*8)*.08;}if(player.userData.emoteTime<=0){player.userData.emote=null;left.rotation.set(0,0,-.12);right.rotation.set(0,0,.12);legA.rotation.set(0,0,0);legB.rotation.set(0,0,0);torso.rotation.set(0,0,0);player.position.y=0;message.textContent='';}}
+function drawForkniteMinimap(){
+ if(!minimapCtx||!player)return;
+ const c=minimapCanvas,ctx=minimapCtx,w=c.width,h=c.height,scale=w/(WORLD*2);
+ ctx.clearRect(0,0,w,h);
+ ctx.fillStyle='#294b43';ctx.fillRect(0,0,w,h);
+ // Simple island terrain grid and boundary.
+ ctx.strokeStyle='#ffffff18';ctx.lineWidth=1;
+ for(let n=1;n<8;n++){ctx.beginPath();ctx.moveTo(n*w/8,0);ctx.lineTo(n*w/8,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,n*h/8);ctx.lineTo(w,n*h/8);ctx.stroke();}
+ ctx.strokeStyle='#d6e6ec';ctx.lineWidth=2;ctx.strokeRect(1,1,w-2,h-2);
+ // Current storm safe-zone ring.
+ if(typeof zoneRadius==='number'){ctx.beginPath();ctx.arc(w/2,h/2,zoneRadius*scale,0,Math.PI*2);ctx.strokeStyle='#52d9ff';ctx.lineWidth=2;ctx.stroke();}
+ const px=w/2+player.position.x*scale,py=h/2+player.position.z*scale;
+ // Teammate dots use different random colors for each squad marker.
+ minimapTeammates.forEach(t=>{const tx=w/2+t.x*scale,ty=h/2+t.z*scale;ctx.beginPath();ctx.arc(tx,ty,5,0,Math.PI*2);ctx.fillStyle=t.color;ctx.fill();ctx.strokeStyle='#101820';ctx.lineWidth=1.5;ctx.stroke();});
+ // White directional cursor shows the player's location and facing direction.
+ ctx.save();ctx.translate(px,py);ctx.rotate(-yaw);ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fillStyle='#ffffff';ctx.fill();ctx.strokeStyle='#17232a';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+}
+function animate(){if(ended)return;requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);update(dt);updateEmote(dt);renderer.render(scene,camera);drawForkniteMinimap();}
+document.querySelector('#modeSelect').addEventListener('change',e=>{mode=e.target.value;const labels={solo:['SOLO BATTLE ROYALE','25 RIVALS · BE THE LAST ONE STANDING'],duos:['DUOS BATTLE ROYALE','50 TEAMS · 2 PLAYERS PER TEAM'],trios:['TRIOS BATTLE ROYALE','33 TEAMS · 3 PLAYERS PER TEAM'],squads:['SQUADS BATTLE ROYALE','25 TEAMS · 4 PLAYERS PER TEAM']};document.querySelector('#modeTitle').textContent=labels[mode][0];document.querySelector('#modeSub').textContent=labels[mode][1];});
+document.querySelector('#claimReward').addEventListener('click',()=>{if(level<=bpClaimed){document.querySelector('#bpReward').textContent='No new reward yet — earn more XP!';return;}forkBucks+=level*100;bpClaimed=level;saveProgress();refreshProgress();document.querySelector('#bpReward').textContent='Reward claimed! +'+(level*100)+' Fork Bucks';});
+
+/* Friends UI. This first version stores a private local list only; it does not
+   send friend requests or claim that classmates are online. */
+(function setupFriendsUI(){
+  const panel=document.querySelector('#friendsPanel');
+  const openBtn=document.querySelector('#friendsOpen');
+  const closeBtn=document.querySelector('#friendsClose');
+  const username=document.querySelector('#playerUsername');
+  const friendInput=document.querySelector('#friendUsername');
+  const list=document.querySelector('#friendsList');
+  const notice=document.querySelector('#friendsNotice');
+  if(!panel||!openBtn||!closeBtn||!username||!friendInput||!list)return;
+  let friends=[];
+  try{
+    username.value=localStorage.getItem('forkniteUsername')||'';
+    friends=JSON.parse(localStorage.getItem('forkniteFriends')||'[]');
+    if(!Array.isArray(friends))friends=[];
+  }catch(e){friends=[];}
+  const save=()=>{try{localStorage.setItem('forkniteUsername',username.value.trim());localStorage.setItem('forkniteFriends',JSON.stringify(friends));}catch(e){notice.textContent='Could not save on this device. Browser storage may be disabled.';}};
+  function render(){
+    list.replaceChildren();
+    if(!friends.length){const empty=document.createElement('div');empty.className='friendsOffline';empty.textContent='No friends added yet. Add a game nickname above.';list.appendChild(empty);return;}
+    friends.forEach(name=>{
+      const row=document.createElement('div');row.className='friendEntry';
+      const label=document.createElement('span');label.textContent=name+' · <local list>';
+      const remove=document.createElement('button');remove.type='button';remove.textContent='REMOVE';
+      remove.addEventListener('click',()=>{friends=friends.filter(x=>x!==name);save();render();});
+      row.append(label,remove);list.appendChild(row);
+    });
+  }
+  openBtn.addEventListener('click',()=>{panel.classList.add('open');username.focus();});
+  closeBtn.addEventListener('click',()=>panel.classList.remove('open'));
+  panel.addEventListener('click',e=>{if(e.target===panel)panel.classList.remove('open');});
+  username.addEventListener('change',save);
+  document.querySelector('#addFriend').addEventListener('click',()=>{
+    const name=friendInput.value.trim();
+    const mine=username.value.trim();
+    if(!/^[A-Za-z0-9_]{3,16}$/.test(mine)){notice.textContent='Choose your username first: 3–16 letters, numbers, or underscores.';username.focus();return;}
+    if(!/^[A-Za-z0-9_]{3,16}$/.test(name)){notice.textContent='Friend usernames must be 3–16 letters, numbers, or underscores.';friendInput.focus();return;}
+    if(name.toLowerCase()===mine.toLowerCase()){notice.textContent='You cannot add yourself.';return;}
+    if(friends.some(x=>x.toLowerCase()===name.toLowerCase())){notice.textContent='That nickname is already in your local list.';return;}
+    friends.push(name);friends.sort((a,b)=>a.localeCompare(b));friendInput.value='';save();render();
+    notice.textContent='Added to this device’s local preview. This has not sent a request to your classmate.';
+  });
+  friendInput.addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector('#addFriend').click();});
+  render();
+})();
+
+refreshProgress();
+if(!ownedSkins.includes('jonesy'))ownedSkins.push('jonesy');
+selectSkin(ownedSkins.includes(chosenSkin)?chosenSkin:'jonesy');updateShop();
+startBtn.addEventListener('click',()=>{startBtn.onclick=null;loading.textContent='Loading combat zone…';begin();});
+</script>
+
+<style id="fork-friends-style">
+#ff-launch{position:fixed;z-index:20;right:18px;top:18px;pointer-events:auto;border:1px solid #ffe09a;background:linear-gradient(#ffd36d,#e79a2e);color:#18222b;border-radius:7px;padding:11px 15px;font-weight:1000;letter-spacing:1px;box-shadow:0 4px 0 #9b5e1c;cursor:pointer}
+#ff-panel{position:fixed;z-index:21;right:18px;top:68px;width:min(360px,calc(100vw - 36px));max-height:calc(100vh - 90px);overflow:auto;display:none;pointer-events:auto;background:linear-gradient(145deg,#172b3a,#0c1520);border:1px solid #e7b75d;border-radius:12px;padding:17px;color:#f4f7fa;box-shadow:0 18px 60px #000c;font:14px Arial,sans-serif}
+#ff-panel.open{display:block}#ff-panel h2{margin:0;color:#ffd06b;font-size:22px}#ff-panel .ff-muted{color:#aebdca;font-size:11px;line-height:1.5}
+#ff-panel input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #ffffff38;border-radius:6px;background:#091522;color:white;margin:6px 0 10px}
+#ff-panel button{cursor:pointer;border:0;border-radius:6px;padding:9px 12px;font-weight:900;background:#f2b84f;color:#172330}
+#ff-panel .ff-secondary{background:#2d4658;color:#fff;border:1px solid #ffffff35}
+#ff-panel .ff-row{display:flex;gap:7px;align-items:center;justify-content:space-between}
+#ff-panel .ff-code{font-weight:1000;letter-spacing:2px;color:#ffcf6a;background:#08121d;padding:9px;border-radius:6px;text-align:center;margin:7px 0}
+#ff-panel .ff-friend{display:flex;justify-content:space-between;align-items:center;padding:10px;margin-top:7px;border:1px solid #ffffff22;background:#203748;border-radius:7px}
+#ff-panel .ff-empty{padding:15px;text-align:center;color:#aebdca;background:#101f2b;border-radius:7px;margin-top:8px}
+#ff-panel .ff-note{margin-top:12px;padding:10px;border-radius:7px;background:#3b2e18;color:#ffe0a0;font-size:11px;line-height:1.5}
+#ff-panel .ff-status{font-size:11px;color:#9fe0b1}
+@media(max-width:600px){#ff-launch{top:auto;bottom:16px;right:14px}#ff-panel{top:auto;bottom:65px;right:12px}}
+</style>
+<button id="ff-launch" type="button" aria-expanded="false">👥 FRIENDS</button>
+<section id="ff-panel" aria-label="Forknite friends">
+  <div class="ff-row"><h2>FRIENDS</h2><button class="ff-secondary" id="ff-close" type="button">✕</button></div>
+  <p class="ff-muted">Set your player name and keep a friends list.</p>
+  <label for="ff-username"><b>Your username</b></label>
+  <input id="ff-username" maxlength="18" placeholder="Choose a username">
+  <div class="ff-row"><button id="ff-save-name" type="button">Save username</button><span class="ff-status" id="ff-name-status"></span></div>
+  <p class="ff-muted" style="margin:15px 0 4px"><b>Your friend code</b> — share it with classmates.</p>
+  <div class="ff-code" id="ff-my-code">FORK-000000</div>
+  <div class="ff-row"><button class="ff-secondary" id="ff-copy-code" type="button">Copy my code</button></div>
+  <hr style="border:0;border-top:1px solid #ffffff22;margin:15px 0">
+  <b>Add a friend</b>
+  <input id="ff-friend-name" maxlength="18" placeholder="Friend's username">
+  <input id="ff-friend-code" maxlength="16" placeholder="Friend's code (e.g. FORK-123456)">
+  <button id="ff-add-friend" type="button" style="width:100%">＋ Add friend</button>
+  <p class="ff-muted" id="ff-message" aria-live="polite"></p>
+  <hr style="border:0;border-top:1px solid #ffffff22;margin:12px 0">
+  <div class="ff-row"><b>My friends</b><span class="ff-muted" id="ff-count">0 friends</span></div>
+  <div id="ff-list"><div class="ff-empty">No friends yet. Add someone using their friend code!</div></div>
+  <div class="ff-note"><b>Important:</b> This version saves your username and list on this device only. It does not send friend requests or connect classmates across devices yet. Real online friends and party invites need a shared multiplayer server.</div>
+</section>
+<script id="fork-friends-script">
+(function(){
+  const $=id=>document.getElementById(id);
+  const KEY='forknite_friends_v014';
+  let data={username:'',code:'',friends:[]};
+  try{data=Object.assign(data,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
+  if(!Array.isArray(data.friends))data.friends=[];
+  function makeCode(name){let h=2166136261;for(const c of name.toLowerCase())h=Math.imul(h^c.charCodeAt(0),16777619);return 'FORK-'+(h>>>0).toString(36).toUpperCase().padStart(6,'0').slice(-6);}
+  function save(){localStorage.setItem(KEY,JSON.stringify(data));}
+  function render(){
+    $('ff-username').value=data.username||'';
+    data.code=data.code||makeCode(data.username||'player');
+    $('ff-my-code').textContent=data.code;
+    $('ff-count').textContent=data.friends.length+' friend'+(data.friends.length===1?'':'s');
+    $('ff-list').innerHTML='';
+    if(!data.friends.length){$('ff-list').innerHTML='<div class="ff-empty">No friends yet. Add someone using their friend code!</div>';return;}
+    data.friends.forEach((f,i)=>{
+      const item=document.createElement('div');item.className='ff-friend';
+      const info=document.createElement('div');const name=document.createElement('b');name.textContent=f.name;const code=document.createElement('div');code.className='ff-muted';code.textContent=f.code;info.append(name,code);
+      const remove=document.createElement('button');remove.className='ff-secondary';remove.textContent='Remove';remove.type='button';remove.addEventListener('click',()=>{data.friends.splice(i,1);save();render();});
+      item.append(info,remove);$('ff-list').append(item);
+    });
+  }
+  function message(s){$('ff-message').textContent=s;}
+  $('ff-launch').addEventListener('click',()=>{const open=$('ff-panel').classList.toggle('open');$('ff-launch').setAttribute('aria-expanded',String(open));});
+  $('ff-close').addEventListener('click',()=>{$('ff-panel').classList.remove('open');$('ff-launch').setAttribute('aria-expanded','false');});
+  $('ff-save-name').addEventListener('click',()=>{
+    const name=$('ff-username').value.trim().replace(/\s+/g,' ');
+    if(name.length<2){$('ff-name-status').textContent='Use at least 2 characters.';return;}
+    data.username=name;data.code=makeCode(name);save();render();$('ff-name-status').textContent='Saved!';
+  });
+  $('ff-copy-code').addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(data.code);message('Your friend code was copied. Share it yourself with classmates.');}
+    catch(e){message('Your code is '+data.code+' — select and copy it.');}
+  });
+  $('ff-add-friend').addEventListener('click',()=>{
+    const name=$('ff-friend-name').value.trim().replace(/\s+/g,' ');
+    const code=$('ff-friend-code').value.trim().toUpperCase();
+    if(name.length<2||!/^FORK-[A-Z0-9]{6}$/.test(code)){message('Enter a username and a code in the format FORK-123456.');return;}
+    if(code===data.code){message('That is your own friend code!');return;}
+    if(data.friends.some(f=>f.code===code)){message('That friend is already on your list.');return;}
+    data.friends.push({name,code});save();render();$('ff-friend-name').value='';$('ff-friend-code').value='';message(name+' was added to this device’s friends list.');
+  });
+  render();
+})();
+</script>
+
+
+<style id="fork-chat-style">
+#fc-open{position:fixed;z-index:22;right:18px;top:68px;pointer-events:auto;background:#315b75;color:#fff;border:1px solid #a8d8ee;border-radius:7px;padding:10px 14px;font-weight:900;cursor:pointer}
+#fc-panel{position:fixed;z-index:23;right:18px;top:115px;width:min(390px,calc(100vw - 36px));max-height:calc(100vh - 135px);overflow:auto;display:none;pointer-events:auto;background:linear-gradient(145deg,#172b3a,#0c1520);border:1px solid #79c5e6;border-radius:12px;padding:15px;color:#f4f7fa;font:14px Arial,sans-serif;box-shadow:0 18px 60px #000c}
+#fc-panel.open{display:block}#fc-panel h2{margin:0;color:#8fdcff;font-size:20px}
+#fc-panel input,#fc-panel textarea{width:100%;box-sizing:border-box;padding:9px;border:1px solid #ffffff38;border-radius:6px;background:#091522;color:white;margin:5px 0 8px}
+#fc-panel button{cursor:pointer;border:0;border-radius:6px;padding:9px 11px;font-weight:900;background:#8fdcff;color:#102331}
+#fc-panel .fc-alt{background:#2d4658;color:#fff;border:1px solid #ffffff35}
+#fc-panel .fc-muted{color:#b3c3ce;font-size:11px;line-height:1.45}
+#fc-panel .fc-row{display:flex;gap:7px;align-items:center}
+#fc-panel .fc-row>*{flex:1}
+#fc-status{padding:8px;background:#0a1722;border-radius:6px;color:#ffdc91;font-size:11px;margin:8px 0}
+#fc-roomcode{font-size:20px;font-weight:1000;letter-spacing:3px;text-align:center;color:#ffe08b;padding:8px;background:#08131d;border-radius:6px}
+#fc-log{height:190px;overflow:auto;background:#08131d;border:1px solid #ffffff25;border-radius:7px;padding:8px;margin:8px 0}
+.fc-msg{padding:5px 3px;border-bottom:1px solid #ffffff12;overflow-wrap:anywhere;font-size:12px;line-height:1.4}
+.fc-msg b{color:#8fdcff}.fc-msg .fc-time{color:#8093a2;font-size:9px;margin-left:5px}
+#fc-sendrow{display:flex;gap:6px}#fc-sendrow input{flex:1;min-width:0}#fc-sendrow button{flex:0 0 auto}
+@media(max-width:600px){#fc-open{top:auto;bottom:16px;right:115px}#fc-panel{top:auto;bottom:65px;right:12px}}
+</style>
+<button id="fc-open" type="button" aria-expanded="false">💬 CHAT</button>
+<section id="fc-panel" aria-label="Forknite room chat">
+ <div class="fc-row"><h2>ROOM CHAT</h2><button class="fc-alt" id="fc-close" type="button">✕</button></div>
+ <p class="fc-muted">Create a room or join a friend's room code. The room host must stay online while everyone chats.</p>
+ <div class="fc-row"><button id="fc-create" type="button">Create room</button><button id="fc-leave" class="fc-alt" type="button">Leave room</button></div>
+ <label class="fc-muted" for="fc-joincode">Join a friend's room</label>
+ <div class="fc-row"><input id="fc-joincode" maxlength="6" placeholder="6-letter code"><button id="fc-join" type="button">Join</button></div>
+ <div class="fc-muted">Room code</div><div id="fc-roomcode">------</div>
+ <div id="fc-status" role="status">Not connected. Create or join a room.</div>
+ <div id="fc-log" aria-live="polite"><div class="fc-muted">Messages will appear here when connected.</div></div>
+ <div id="fc-sendrow"><input id="fc-message" maxlength="300" placeholder="Write a message..." disabled><button id="fc-send" disabled>Send</button></div>
+ <p class="fc-muted">Chat is temporary and only works while the room host and players are connected. Don't share your real name, school, location, passwords, or other private information.</p>
+</section>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script id="fork-chat-script">
+(function(){
+ const $=id=>document.getElementById(id);
+ let peer=null,host=false,room='',connections=[],lastSent=0,connected=false;
+ const username=()=>{try{return (JSON.parse(localStorage.getItem('forknite_friends_v014')||'{}').username||'Player').slice(0,18)}catch(e){return 'Player'}};
+ function status(s){$('fc-status').textContent=s;}
+ function log(name,msg){const line=document.createElement('div');line.className='fc-msg';const who=document.createElement('b');who.textContent=name+': ';const body=document.createElement('span');body.textContent=msg;const time=document.createElement('span');time.className='fc-time';time.textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});line.append(who,body,time);$('fc-log').append(line);$('fc-log').scrollTop=$('fc-log').scrollHeight;while($('fc-log').children.length>80)$('fc-log').firstChild.remove();}
+ function setReady(v){connected=v;$('fc-message').disabled=!v;$('fc-send').disabled=!v;}
+ function cleanCode(s){return s.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);}
+ function closeAll(){connections.forEach(c=>{try{c.close()}catch(e){}});connections=[];if(peer){try{peer.destroy()}catch(e){}peer=null;}host=false;room='';setReady(false);$('fc-roomcode').textContent='------';status('Not connected. Create or join a room.');}
+ function sendPacket(packet,except){connections.forEach(c=>{if(c!==except&&c.open){try{c.send(packet)}catch(e){}}});}
+ function attach(conn){
+   connections.push(conn);
+   conn.on('open',()=>{if(host){try{conn.send({type:'welcome',name:username()})}catch(e){}}status('Connected • '+connections.filter(c=>c.open).length+' player(s)');setReady(true);});
+   conn.on('data',data=>{
+     if(!data||typeof data!=='object')return;
+     if(data.type==='chat'&&typeof data.text==='string'){
+       const text=data.text.slice(0,300);const name=String(data.name||'Player').slice(0,18);
+       log(name,text);
+       if(host)sendPacket({type:'chat',name,text},conn);
+     } else if(data.type==='welcome'){status('Connected to room '+room);}
+   });
+   conn.on('close',()=>{connections=connections.filter(c=>c!==conn);status('A player disconnected. '+connections.filter(c=>c.open).length+' player(s) connected.');});
+   conn.on('error',()=>status('A connection had an error. Try rejoining.'));
+ }
+ function makePeer(id){
+   if(!window.Peer){status('Chat library did not load. Check your internet connection or whether the network blocks the library.');return null;}
+   try{peer=new Peer(id||undefined,{host:'0.peerjs.com',port:443,secure:true,debug:1});}
+   catch(e){status('Could not start chat: '+e.message);return null;}
+   peer.on('error',e=>status('Chat connection error: '+(e.type||e.message||'unknown')+'. Try again or check if the network blocks peer connections.'));
+   return peer;
+ }
+ $('fc-open').addEventListener('click',()=>{const open=$('fc-panel').classList.toggle('open');$('fc-open').setAttribute('aria-expanded',String(open));});
+ $('fc-close').addEventListener('click',()=>{$('fc-panel').classList.remove('open');$('fc-open').setAttribute('aria-expanded','false');});
+ $('fc-create').addEventListener('click',()=>{
+   closeAll();$('fc-log').innerHTML='';status('Starting a room…');
+   room=Math.random().toString(36).slice(2,8).toUpperCase();const id='forknite-room-'+room.toLowerCase();
+   const p=makePeer(id);if(!p)return;
+   p.on('open',()=>{host=true;$('fc-roomcode').textContent=room;status('Room ready! Share this code with friends.');setReady(true);});
+   p.on('connection',conn=>attach(conn));
+ });
+ $('fc-join').addEventListener('click',()=>{
+   const code=cleanCode($('fc-joincode').value);if(code.length!==6){status('Enter the 6-character room code.');return;}
+   closeAll();$('fc-log').innerHTML='';room=code;status('Joining room '+code+'…');
+   const p=makePeer();if(!p)return;
+   p.on('open',()=>{const conn=p.connect('forknite-room-'+code.toLowerCase(),{reliable:true});attach(conn);});
+   $('fc-roomcode').textContent=code;
+ });
+ function send(){
+   const text=$('fc-message').value.trim();if(!text||!connected)return;
+   const now=Date.now();if(now-lastSent<700){status('Please wait a moment before sending again.');return;}lastSent=now;
+   const packet={type:'chat',name:username(),text:text.slice(0,300)};
+   log(packet.name,packet.text);
+   if(host)sendPacket(packet);else if(connections[0]&&connections[0].open)connections[0].send(packet);else{status('You are disconnected.');return;}
+   $('fc-message').value='';
+ }
+ $('fc-send').addEventListener('click',send);
+ $('fc-message').addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+ $('fc-leave').addEventListener('click',()=>{closeAll();$('fc-log').innerHTML='<div class="fc-muted">You left the room.</div>';});
+})();
+</script>
+
+<div id="forkniteMinimap" aria-label="Island minimap"><div class="mapLabel">ISLAND MAP</div><canvas id="forkniteMapCanvas" width="256" height="256"></canvas></div>
+</body></html>
