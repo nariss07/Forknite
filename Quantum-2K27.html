@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUANTUM 2K27 — NARRIS07</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07111f;color:white;font-family:Arial,sans-serif;overflow:hidden}
+#game{display:block;width:100vw;height:100vh}
+#hud{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:18px;align-items:center;background:#07111fe8;border:1px solid #3b82f6;border-radius:14px;padding:10px 20px;z-index:3;font-weight:800;box-shadow:0 8px 30px #0008}
+.score{font-size:28px;color:#7dd3fc}.team{font-size:12px;color:#cbd5e1;text-align:center}
+#playerTag{position:fixed;bottom:16px;left:16px;background:#07111fe8;border:1px solid #38bdf8;border-radius:12px;padding:12px 16px;z-index:3}
+#help{position:fixed;bottom:16px;right:16px;background:#07111fe8;border:1px solid #475569;border-radius:12px;padding:12px 16px;z-index:3;font-size:13px;line-height:1.7}
+#message{position:fixed;top:34%;left:50%;transform:translate(-50%,-50%);font-size:clamp(38px,8vw,82px);font-weight:1000;text-shadow:0 5px 25px #000;z-index:4;text-align:center;pointer-events:none}
+#start{position:fixed;inset:0;background:linear-gradient(135deg,#07111fee,#102b4fee);display:flex;align-items:center;justify-content:center;z-index:5}
+.panel{width:min(440px,90vw);padding:30px;border:1px solid #38bdf8;border-radius:22px;background:#07111ff2;text-align:center;box-shadow:0 20px 80px #000a}
+.panel h1{font-size:38px;margin:0;color:#7dd3fc;letter-spacing:2px}.panel p{color:#cbd5e1;line-height:1.5}
+button{background:linear-gradient(90deg,#0284c7,#2563eb);border:0;color:white;font-weight:900;font-size:17px;padding:14px 28px;border-radius:12px;cursor:pointer}
+button:hover{filter:brightness(1.2)}#status{font-size:12px;color:#94a3b8;margin-top:14px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="team">NARRIS07<br><span class="score" id="mine">0</span></div><div style="font-size:12px;color:#fbbf24">1V1</div><div class="team">CPU<br><span class="score" id="theirs">0</span></div><div id="clock" style="font-size:20px;min-width:55px;text-align:center">2:00</div></div>
+<div id="playerTag"><b style="color:#7dd3fc">NARRIS07</b><br><small>YOUR PLAYER</small></div>
+<div id="help"><b>CONTROLS</b><br>WASD — Move<br>SPACE — Jump<br>CLICK — Shoot<br>R — Reset ball</div>
+<div id="message"></div>
+<div id="start"><div class="panel"><h1>QUANTUM 2K27</h1><p>YOUR COURT. YOUR GAME.<br>First up: NARRIS07 vs CPU — 1v1.</p><button id="play">TIP OFF</button><div id="status">Loading 3D court…</div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
+renderer.setClearColor(0x91c7ed);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c7ed);scene.fog=new THREE.Fog(0x91c7ed,35,90);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,150);
+scene.add(new THREE.HemisphereLight(0xffffff,0x536477,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-8,18,8);sun.castShadow=true;scene.add(sun);
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+const floor=new THREE.Mesh(new THREE.BoxGeometry(18,.35,27),mat(0xb66e38));floor.position.y=-.2;floor.receiveShadow=true;scene.add(floor);
+const court=new THREE.Mesh(new THREE.PlaneGeometry(17.5,26.5),mat(0xc88950));court.rotation.x=-Math.PI/2;court.position.y=0;scene.add(court);
+const lineMat=new THREE.MeshBasicMaterial({color:0xffffff});
+function line(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);const m=new THREE.Mesh(new THREE.BoxGeometry(.07,.025,len),lineMat);m.position.set((x1+x2)/2,.025,(z1+z2)/2);m.rotation.y=Math.atan2(dx,dz);scene.add(m)}
+line(-8.5,-13,8.5,-13);line(-8.5,13,8.5,13);line(-8.5,-13,-8.5,13);line(8.5,-13,8.5,13);line(-8.5,0,8.5,0);
+const circle=new THREE.Mesh(new THREE.TorusGeometry(2.1,.045,8,64),lineMat);circle.rotation.x=Math.PI/2;circle.position.y=.04;scene.add(circle);
+const key=new THREE.Mesh(new THREE.PlaneGeometry(6,5),new THREE.MeshBasicMaterial({color:0x9a572e,side:THREE.DoubleSide}));key.rotation.x=-Math.PI/2;key.position.set(0,.03,-10.4);scene.add(key);
+line(-3,-13, -3,-7.8);line(3,-13,3,-7.8);line(-3,-7.8,3,-7.8);
+function makePlayer(color,x,z){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.75,5,10),mat(color));body.position.y=1.15;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),mat(0xd6a77b));head.position.y=1.9;g.add(head);const shirt=new THREE.Mesh(new THREE.BoxGeometry(.8,.55,.48),mat(color));shirt.position.y=1.25;g.add(shirt);const legMat=mat(0x172033);for(const x2 of [-.2,.2]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.18,.65,.2),legMat);leg.position.set(x2,.42,0);g.add(leg)}g.position.set(x,0,z);scene.add(g);return g}
+const player=makePlayer(0x0284c7,0,5);const cpu=makePlayer(0xf97316,0,-5);
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.32,24,18),mat(0xe87522,.55));ball.position.set(0,.34,4.1);ball.castShadow=true;scene.add(ball);
+const black=mat(0x23150e);for(let i=0;i<3;i++){const seam=new THREE.Mesh(new THREE.TorusGeometry(.322,.012,5,32),black);seam.rotation.set(Math.PI/2,i*Math.PI/3,0);ball.add(seam)}
+// Backboard, rim and net at the far basket.
+const board=new THREE.Mesh(new THREE.BoxGeometry(3.2,1.8,.16),mat(0xe8f2fa,.35));board.position.set(0,4.2,-12.5);scene.add(board);
+const square=new THREE.Mesh(new THREE.BoxGeometry(1.1,.72,.04),mat(0x24364a));square.position.set(0,4.05,-12.39);scene.add(square);
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,4.2,12),mat(0x334155));pole.position.set(0,2.1,-13.5);scene.add(pole);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(.72,.065,10,32),mat(0xff6b35));rim.rotation.x=Math.PI/2;rim.position.set(0,3.45,-11.55);scene.add(rim);
+const net=new THREE.Mesh(new THREE.CylinderGeometry(.65,.42,.75,16,1,true),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.7}));net.position.set(0,3.05,-11.55);scene.add(net);
+// arena seating
+for(let side of [-1,1]){for(let row=0;row<4;row++){const bench=new THREE.Mesh(new THREE.BoxGeometry(3.6,.45,26),mat(row%2?0x1e3a5f:0x263d59));bench.position.set(side*(10+row*.9),.6+row*.55,0);scene.add(bench)}}
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')e.preventDefault();if(e.key.toLowerCase()==='r')resetBall()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let started=false,scoreA=0,scoreB=0,timeLeft=120,ballVel=new THREE.Vector3(),playerY=0,jumpV=0,shot=false,gameOver=false,last=performance.now(),messageTimer=0;
+const msg=document.querySelector('#message');
+function say(t,secs=1.2){msg.textContent=t;messageTimer=secs}
+function resetBall(){ball.position.set(0,.34,4.1);ballVel.set(0,0,0);shot=false;player.position.set(0,0,5);cpu.position.set(0,0,-5)}
+function score(team){if(team==='a'){scoreA++;document.querySelector('#mine').textContent=scoreA;say('NARRIS07 SCORES!')}else{scoreB++;document.querySelector('#theirs').textContent=scoreB;say('CPU SCORES!')}resetBall()}
+function shoot(){if(!started||gameOver)return;const d=new THREE.Vector3(0,3.45, -11.55).sub(ball.position);d.y+=1.2;d.normalize();ballVel.copy(d.multiplyScalar(13));ballVel.y=Math.max(ballVel.y,7);shot=true}
+addEventListener('pointerdown',()=>{if(started)shoot()});
+function update(dt){if(!started||gameOver)return;
+timeLeft=Math.max(0,timeLeft-dt);document.querySelector('#clock').textContent=Math.floor(timeLeft/60)+':'+String(Math.floor(timeLeft%60)).padStart(2,'0');if(timeLeft<=0){gameOver=true;say(scoreA===scoreB?'TIE GAME':scoreA>scoreB?'NARRIS07 WINS!':'CPU WINS!',999);return}
+const move=new THREE.Vector3((keys.d?1:0)-(keys.a?1:0),0,(keys.s?1:0)-(keys.w?1:0));if(move.length()>0){move.normalize();player.position.addScaledVector(move,7*dt);player.rotation.y=Math.atan2(move.x,move.z)}
+player.position.x=THREE.MathUtils.clamp(player.position.x,-7.7,7.7);player.position.z=THREE.MathUtils.clamp(player.position.z,-12.2,12.2);
+if(keys[' ']&&playerY===0)jumpV=7.5;playerY+=jumpV*dt;jumpV-=19*dt;if(playerY<0){playerY=0;jumpV=0}player.position.y=playerY;
+const toBall=new THREE.Vector3(ball.position.x-player.position.x,0,ball.position.z-player.position.z);if(toBall.length()<1.15&&!shot){ball.position.x=player.position.x;ball.position.z=player.position.z-1;ball.position.y=.42+Math.abs(Math.sin(performance.now()*.012))*.22}
+if(!shot){const chase=new THREE.Vector3(ball.position.x-cpu.position.x,0,ball.position.z-cpu.position.z);if(chase.length()>.9){chase.normalize();cpu.position.addScaledVector(chase,3.1*dt)}else{const aim=new THREE.Vector3(0,0,1);ballVel.set(aim.x*4,6,aim.z*10);shot=true}}
+cpu.position.x=THREE.MathUtils.clamp(cpu.position.x,-7.5,7.5);cpu.position.z=THREE.MathUtils.clamp(cpu.position.z,-12,12);
+if(shot){ball.position.addScaledVector(ballVel,dt);ballVel.y-=9.8*dt;if(ball.position.y<.32){ball.position.y=.32;ballVel.y*=-.58;if(Math.abs(ballVel.y)<1.2)ballVel.y=0}ballVel.x*=.995;ballVel.z*=.998;
+const nearRim=Math.abs(ball.position.z+11.55)<.48&&Math.hypot(ball.position.x,ball.position.y-3.45)<.78;if(nearRim&&ball.position.y<3.6&&ball.position.y>2.6){score('a');return}
+if(ball.position.z<-13||Math.abs(ball.position.x)>9||ball.position.z>14){if(ball.position.z<-13)score('a');else resetBall()}}
+}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;if(messageTimer>0){messageTimer-=dt;if(messageTimer<=0)msg.textContent=''}update(dt);ball.rotation.x+=dt*2;ball.rotation.z+=dt*2;
+const target=new THREE.Vector3(player.position.x*.55,5.3+playerY*.25,player.position.z+9.5);camera.position.lerp(target,.09);camera.lookAt(player.position.x,1.2+playerY*.25,player.position.z-3.2);renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+document.querySelector('#status').textContent='3D court ready. Press TIP OFF!';
+document.querySelector('#play').onclick=()=>{document.querySelector('#start').style.display='none';started=true;say('3',.7);setTimeout(()=>say('2',.7),700);setTimeout(()=>say('1',.7),1400);setTimeout(()=>say('TIP OFF!',1),2100)};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
