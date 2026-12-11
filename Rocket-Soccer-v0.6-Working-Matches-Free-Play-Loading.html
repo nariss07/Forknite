@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rocket Soccer v0.5 — New Front-End UI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17466b,#071426 65%,#030914);color:#f4f9ff;font-family:Arial,sans-serif}header{padding:16px 22px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #31516c}.logo{font-size:26px;font-weight:1000;letter-spacing:2px}.logo span{color:#37b7ff}.tag{font-size:12px;color:#bceaff;background:#153b5b;padding:7px 10px;border-radius:20px}main{max-width:1500px;margin:20px auto;padding:0 14px}.hud{display:flex;justify-content:center;align-items:stretch;gap:0;flex-wrap:wrap;margin-bottom:12px;background:linear-gradient(110deg,#102743,#163b5b,#102743);border:1px solid #47708f;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px #0005}.stat{background:transparent;border:0;border-right:1px solid #47708f;border-radius:0;padding:12px 24px;min-width:120px;text-align:center}.stat:last-child{border-right:0}.stat small{display:block;color:#a8bed2;font-size:11px}.stat b{font-size:21px}.arena{position:relative;background:#0a1727;border:1px solid #31516c;border-radius:16px;padding:8px;box-shadow:0 18px 45px #0007}canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px;background:#14613f}.countdown{position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:clamp(48px,12vw,112px);font-weight:1000;color:#fff;text-shadow:0 5px 28px #000,0 0 24px #37b7ff;} .controls{display:grid;grid-template-columns:1.1fr .9fr;gap:12px;margin-top:12px}.panel{background:#102743;border:1px solid #31516c;border-radius:13px;padding:14px}.panel h3{margin:0 0 10px}.keys{display:flex;flex-wrap:wrap;gap:8px}.key{background:#071728;border:1px solid #52718b;border-bottom-width:3px;border-radius:7px;padding:7px 10px;font-weight:bold}.muted{color:#a8bed2;font-size:13px;line-height:1.5}select,button{border:0;border-radius:9px;padding:10px 13px;font-weight:bold}select{background:#071728;color:white;border:1px solid #52718b}button{background:#37b7ff;color:#061322;cursor:pointer}button.secondary{background:#24425d;color:white;border:1px solid #52718b}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.notice{margin-top:10px;color:#bceaff;min-height:20px;font-size:13px}@media(max-width:700px){.controls{grid-template-columns:1fr}.logo{font-size:20px}}
+</style>
+<style>
+#loadScreen{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at center,#17466b,#030914 70%);text-align:center;padding:24px;color:#fff}#loadCard{max-width:440px;background:#102743;border:1px solid #47708f;border-radius:16px;padding:30px;box-shadow:0 18px 50px #0009}#loadSpinner{width:42px;height:42px;border:4px solid #31516c;border-top-color:#37b7ff;border-radius:50%;margin:18px auto;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}#loadError{display:none;color:#ffd39b;margin-top:14px}#loadRetry{display:none;margin-top:14px}
+</style></head><body>
+<div id="loadScreen"><div id="loadCard"><div class="logo">ROCKET <span style="color:#37b7ff">SOCCER</span></div><div id="loadSpinner"></div><h2 id="loadTitle">Loading the arena...</h2><p id="loadText" class="muted">Building the stadium and getting your car ready.</p><p id="loadError">The game could not finish loading. Check your internet connection, then try again.</p><button id="loadRetry" onclick="location.reload()">Try again</button></div></div>
+<script>window.setTimeout(()=>{const s=document.getElementById('loadScreen');if(s&&s.style.display!=='none'){document.getElementById('loadSpinner').style.display='none';document.getElementById('loadTitle').textContent='Still having trouble loading';document.getElementById('loadText').textContent='The 3D game engine may be blocked or unavailable.';document.getElementById('loadError').style.display='block';document.getElementById('loadRetry').style.display='inline-block';}},15000);</script>
+<header><div class="logo">ROCKET <span>SOCCER</span></div><span class="tag">NEW FRONT-END UI · v0.5</span></header>
+<main>
+
+<style>
+/* Original Rocket League-inspired front end; no copied game artwork or logos. */
+.rl-menu{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:linear-gradient(110deg,rgba(3,13,29,.94),rgba(5,27,53,.82) 55%,rgba(2,12,26,.94));backdrop-filter:blur(5px);padding:18px 3vw 24px}
+.rl-top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #5e8db2;padding:8px 0 18px}
+.rl-brand{font-size:clamp(22px,3vw,38px);font-weight:1000;letter-spacing:2px}.rl-brand em{font-style:normal;color:#48bdff}
+.rl-tabs{display:flex;gap:7px;flex-wrap:wrap}.rl-tab{background:transparent;color:#d8edff;border:1px solid #456887;text-transform:uppercase;letter-spacing:1px;padding:12px 17px;border-radius:3px}.rl-tab.active,.rl-tab:hover{background:#168cce;color:white;border-color:#77d4ff}
+.rl-user{color:#c7e5fa;font-size:13px;text-align:right}
+.rl-body{display:grid;grid-template-columns:minmax(260px,390px) 1fr;gap:28px;align-items:center;flex:1;min-height:0;padding:24px 0}
+.rl-card{background:linear-gradient(145deg,rgba(16,51,82,.95),rgba(5,22,43,.95));border:1px solid #4b789a;box-shadow:0 16px 45px #0008;padding:24px;clip-path:polygon(0 0,100% 0,100% 94%,94% 100%,0 100%)}
+.rl-eyebrow{color:#72d2ff;font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase}
+.rl-card h1{font-size:clamp(30px,4vw,52px);line-height:.98;margin:10px 0 12px;text-transform:uppercase;font-style:italic}
+.rl-card p{color:#bfd8ed;line-height:1.5;font-size:14px}
+.rl-play{width:100%;padding:18px;font-size:19px;letter-spacing:1px;text-transform:uppercase;background:linear-gradient(100deg,#16a9f4,#0874c9);color:white;border:1px solid #8cddff;border-radius:3px;box-shadow:0 7px 0 #064d82;margin:14px 0}
+.rl-play:hover{filter:brightness(1.16);transform:translateY(-1px)}
+.rl-select{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.rl-select button{background:#102e4c;color:#d9efff;border:1px solid #527b9d;border-radius:3px}.rl-select button.chosen{background:#b85c19;border-color:#ffbd75;color:#fff}
+.rl-preview{position:relative;min-height:300px;display:flex;align-items:center;justify-content:center;text-align:center}
+.rl-preview:before{content:"";position:absolute;width:min(52vw,600px);height:min(52vw,600px);border-radius:50%;background:radial-gradient(circle,rgba(35,169,255,.27),rgba(20,87,150,.1) 48%,transparent 70%);border:1px solid rgba(115,200,255,.16)}
+.rl-preview-title{position:relative;text-transform:uppercase;font-size:clamp(30px,5vw,68px);font-weight:1000;font-style:italic;text-shadow:0 8px 28px #000}
+.rl-preview-title span{display:block;color:#4dbdff;font-size:.38em;letter-spacing:5px;margin-top:12px}
+.rl-bottom{display:flex;justify-content:space-between;gap:12px;color:#a9c8e1;border-top:1px solid #456887;padding-top:12px;font-size:12px}
+.rl-subpanel{display:none;color:#eaf7ff;margin-top:16px}.rl-subpanel.show{display:block}
+.rl-subpanel h2{margin:0 0 10px;text-transform:uppercase}
+.rl-subpanel button{margin:5px 5px 5px 0;background:#153d60;color:white;border:1px solid #6591b1;border-radius:3px}
+@media(max-width:760px){.rl-body{grid-template-columns:1fr;gap:8px;padding:12px 0}.rl-preview{min-height:130px}.rl-preview:before{width:230px;height:230px}.rl-top{align-items:flex-start;flex-direction:column}.rl-user{text-align:left}}
+</style>
+<div class="rl-menu" id="rlMenu">
+ <div class="rl-top">
+  <div class="rl-brand">ROCKET <em>SOCCER</em></div>
+  <nav class="rl-tabs">
+   <button class="rl-tab active" data-tab="play">Play</button>
+   <button class="rl-tab" data-tab="garage">Garage</button>
+   <button class="rl-tab" data-tab="profile">Profile</button>
+   <button class="rl-tab" data-tab="settings">Settings</button>
+  </nav>
+  <div class="rl-user">PLAYER<br><strong>LOCAL PILOT</strong></div>
+ </div>
+ <div class="rl-body">
+  <section class="rl-card">
+   <div class="rl-eyebrow">Online-style menu · Local match</div>
+   <div id="rlPlayPanel" class="rl-subpanel show">
+    <h1>Ready<br>to Rocket?</h1>
+    <p>Choose a team size and jump into the arena. This build plays locally against computer-controlled opponents.</p>
+    <button class="rl-play" id="rlStart">▶ Play Match</button><button class="rl-play" id="rlFreePlay" style="background:linear-gradient(100deg,#13a878,#087a60);box-shadow:0 7px 0 #07523f">⚽ Free Play</button>
+    <div class="rl-eyebrow">Select playlist</div>
+    <div class="rl-select">
+     <button class="chosen" data-mode="1">1v1 Duel</button>
+     <button data-mode="2">2v2 Doubles</button>
+     <button data-mode="3">3v3 Standard</button>
+    </div>
+   </div>
+   <div class="rl-subpanel" id="rlGaragePanel"><h2>Garage</h2><p>Your current ride is ready. More car bodies, decals, wheels and boost trails can be added as original unlockable items.</p><button>Blue Striker · Equipped</button><button>Orange Rival · Opponent</button></div>
+   <div class="rl-subpanel" id="rlProfilePanel"><h2>Profile</h2><p>LOCAL PILOT</p><p>Rank: Unranked<br>Playlist: Casual<br>Match stats will be added in a future update.</p></div>
+   <div class="rl-subpanel" id="rlSettingsPanel"><h2>Settings</h2><p>Keyboard controls</p><p>WASD / Arrows: Drive · K: Boost · Space: Jump</p><button id="rlBackToPlay">Back to Play</button></div>
+  </section>
+  <div class="rl-preview"><div class="rl-preview-title">BOOST<br>BEYOND<span>THE ARENA IS YOURS</span></div></div>
+ </div>
+ <div class="rl-bottom"><span>ROCKET SOCCER · ORIGINAL FAN-MADE GAME</span><span>LOCAL PLAY · v0.5</span></div>
+</div>
+\n<div class="hud"><div class="stat"><small>BLUE</small><b id="blueScore">0</b></div><div class="stat"><small>SCORE</small><b>—</b></div><div class="stat"><small>ORANGE</small><b id="orangeScore">0</b></div><div class="stat"><small>MATCH TIME</small><b id="time">2:00</b></div><div class="stat"><small>BOOST</small><b id="boost">100%</b></div><div class="stat"><small>MODE</small><b id="modeLabel">1v1</b></div></div>
+<div class="arena"><canvas id="game" width="1280" height="720" aria-label="3D Rocket Soccer arena"></canvas><div class="countdown" id="countdown">3</div></div>
+<div class="controls">
+<section class="panel"><h3>🎮 Controls</h3><div class="keys"><span class="key">W / ↑ Drive</span><span class="key">S / ↓ Reverse</span><span class="key">A / ← Steer left</span><span class="key">D / → Steer right</span><span class="key">K Boost</span><span class="key">SPACE Jump</span></div><p class="muted">3D stadium camera follows your car. Drive into the ball to shoot it toward the orange goal. Jump while close to pop the ball upward. Boost recharges when you're not using it.</p></section>
+<section class="panel"><h3>⚙️ Match setup</h3><div class="actions"><label for="mode">Team size</label><select id="mode"><option value="1">1v1</option><option value="2">2v2</option><option value="3">3v3</option></select><button id="restart">Restart match</button></div><div class="notice" id="message">Get ready...</div><p class="muted">Use your keyboard. Click the field once if the keys don't respond. This is a local single-player match against AI cars.</p></section>
+</div>
+</main>
+<script type="module">
+
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const canvas=document.getElementById('game');
+const W=42,L=70,keys={};
+let blue=0,orange=0,timeLeft=120,mode=1,state='countdown',countdown=3.5,last=0,boost=100,goalPause=0,playMode='match';
+let scene,camera,renderer,player,ball,bots=[],ballVel=new THREE.Vector3(),ballZ=0,ballVY=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hud=(id,v)=>document.getElementById(id).textContent=v;
+function material(color,roughness=.7,metalness=.05){return new THREE.MeshStandardMaterial({color,roughness,metalness});}
+function box(parent,w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function buildArena(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x07172a);scene.fog=new THREE.Fog(0x07172a,55,105);
+ camera=new THREE.PerspectiveCamera(58,16/9,.1,220);
+ renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(1280,720,false);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ scene.add(new THREE.HemisphereLight(0xbfe8ff,0x18351f,2));
+ const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-15,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+ const turf=material(0x167447),stripe=material(0x218554),white=material(0xe9fff2),blueMat=material(0x168bff,.35,.25),orangeMat=material(0xff852c,.35,.2);
+ // Procedural detailed grass texture with thousands of fine blades.
+ const grassCanvas=document.createElement('canvas');grassCanvas.width=512;grassCanvas.height=512;
+ const gx=grassCanvas.getContext('2d');gx.fillStyle='#176b3d';gx.fillRect(0,0,512,512);
+ let seed=8128;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<18000;i++){const x=rand()*512,y=rand()*512;gx.strokeStyle=rand()>.5?'rgba(120,205,112,.20)':'rgba(3,43,22,.24)';gx.lineWidth=.5+rand()*1.2;gx.beginPath();gx.moveTo(x,y);gx.lineTo(x+(rand()-.5)*3,y-2-rand()*5);gx.stroke();}
+ const grassTex=new THREE.CanvasTexture(grassCanvas);grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(3,5);
+ const detailedTurf=new THREE.MeshStandardMaterial({map:grassTex,roughness:1});
+ box(scene,W,.5,L,detailedTurf,0,-.35,0);
+ for(let i=0;i<14;i++)box(scene,W,.012,L/14-.02,i%2?stripe:turf,0,-.09,-L/2+L/28+i*L/14);
+ // perimeter walls and transparent-looking side rails
+ const rail=material(0x6da5c8,.4,.35);
+ box(scene,W,.9,.45,rail,0,.35,-L/2);box(scene,W,.9,.45,rail,0,.35,L/2);
+ box(scene,.45,.9,L,rail,-W/2,.35,0);box(scene,.45,.9,L,rail,W/2,.35,0);
+ // field markings
+ const lineMat=material(0xd8f6e5);
+ function line(x,z,w,d){box(scene,w,.025,d,lineMat,x,.0,z);}
+ line(0,0,W,.13);line(0,-L/2+1,W,.13);line(0,L/2-1,W,.13);line(-W/2+1,0,.13,L);line(W/2-1,0,.13,L);
+ const circle=new THREE.Mesh(new THREE.TorusGeometry(4,.07,8,80),lineMat);circle.rotation.x=Math.PI/2;circle.position.y=.03;scene.add(circle);
+ const centerDot=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.04,20),lineMat);centerDot.position.y=.03;scene.add(centerDot);
+ // goals with colored frames, openings at each end
+ function goal(z,color){
+  const m=material(color,.35,.25),netMat=new THREE.MeshStandardMaterial({color:0xd5e8f4,transparent:true,opacity:.22,side:THREE.DoubleSide});
+  box(scene,12,.3,3,m,0,.15,z);
+  box(scene,.3,4.2,.35,m,-6,2.1,z);box(scene,.3,4.2,.35,m,6,2.1,z);box(scene,12,.3,.35,m,0,4.2,z);
+  const net=new THREE.Mesh(new THREE.BoxGeometry(11.7,4,4.5,12,4,5),netMat);net.position.set(0,2,z+(z<0?2.2:-2.2));scene.add(net);
+  const wire=material(0xc9e4ef,.8,.05);
+  for(let x=-5.5;x<=5.51;x+=1.1)box(scene,.025,4,.025,wire,x,2,z+(z<0?4.4:-4.4));
+  for(let y=.4;y<=4;y+=.8)box(scene,12,.025,.025,wire,0,y,z+(z<0?4.4:-4.4));
+ }
+ goal(-L/2+.15,0xff8b32);goal(L/2-.15,0x269bff);
+ // stadium lights and stands
+ const standMat=material(0x142d48),seatMat=material(0x294a68);
+ box(scene,W+5,3,3,standMat,0,1.1,-L/2-2.4);box(scene,W+5,3,3,standMat,0,1.1,L/2+2.4);
+ box(scene,3,3,L+5,standMat,-W/2-2.4,1.1,0);box(scene,3,3,L+5,standMat,W/2+2.4,1.1,0);
+ for(let s of [-1,1])for(let i=0;i<4;i++){box(scene,W+3,.22,2,seatMat,0,2.2+i*.48,s*(L/2+2.8+i*.35));}
+}
+function makeCar(color){
+ const g=new THREE.Group(),body=material(color,.32,.35),glass=material(0x9de7ff,.18,.3),dark=material(0x101923,.8);
+ box(g,2.25,.65,3.5,body,0,.75,0);box(g,1.55,.62,1.65,glass,0,1.25,-.12);
+ const wheels=[];
+ for(const x of [-1.08,1.08])for(const z of [-1.05,1.05]){
+  const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),dark);w.rotation.z=Math.PI/2;w.position.set(x,.43,z);w.castShadow=true;g.add(w);wheels.push(w);
+ }
+ const spoiler=box(g,2.1,.13,.35,dark,0,1.1,1.45);
+ scene.add(g);return {mesh:g,v:0,boost:100,jump:0,jumpV:0,wheels,color};
+}
+function resetPositions(){
+ player=makeCar(0x20a8ff);player.mesh.position.set(0,0,24);player.mesh.rotation.y=0;
+ ball=new THREE.Mesh(new THREE.SphereGeometry(1.2,40,32),new THREE.MeshStandardMaterial({color:0xf5f8ff,roughness:.28,metalness:.12}));ball.position.set(0,1.2,0);ball.castShadow=true;scene.add(ball);ballVel.set(0,0,0);ballVY=0;
+ for(const b of bots)scene.remove(b.mesh);bots=[];
+ if(playMode==='match'){for(let i=0;i<mode;i++){const b=makeCar(0xff8a32);b.mesh.position.set((i-(mode-1)/2)*6,0,-24-i*2);b.mesh.rotation.y=Math.PI;bots.push(b);}}
+ boost=100;
+}
+function showCountdown(n){const el=document.getElementById('countdown');el.style.display=n===null?'none':'flex';el.textContent=n===0?'GO!':String(n);}
+function beginCountdown(seconds=3){state='countdown';countdown=seconds;showCountdown(Math.ceil(seconds));hud('message','Get ready...');}
+function resetMatch(){playMode='match';blue=0;orange=0;timeLeft=120;goalPause=0;if(!scene)buildArena();resetPositions();beginCountdown(3);updateHud();}
+function startFreePlay(){playMode='freeplay';blue=0;orange=0;timeLeft=0;goalPause=0;if(!scene)buildArena();resetPositions();state='freeplay';showCountdown(null);hud('message','FREE PLAY — roam around and practice with the ball!');hud('time','FREE');updateHud();}
+function updateHud(){hud('blueScore',blue);hud('orangeScore',orange);hud('boost',Math.round(boost)+'%');hud('time',Math.floor(timeLeft/60)+':'+String(Math.ceil(timeLeft%60)).padStart(2,'0'));hud('modeLabel',mode+'v'+mode);}
+function keyDown(e){if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='Space'&&!e.repeat&&state==='playing'&&player&&player.jump<=0){player.jump=0.72;player.jumpV=8.5;}}
+function keyUp(e){keys[e.code]=false;}
+window.addEventListener('keydown',keyDown);window.addEventListener('keyup',keyUp);window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+document.getElementById('mode').addEventListener('change',e=>{mode=Number(e.target.value);resetMatch();});
+document.getElementById('restart').addEventListener('click',resetMatch);\n
+let menuMode=1;
+function showMenuTab(tab){
+ document.querySelectorAll('.rl-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ ['play','garage','profile','settings'].forEach(name=>{
+  const p=document.getElementById('rl'+name[0].toUpperCase()+name.slice(1)+'Panel');
+  if(p)p.classList.toggle('show',name===tab);
+ });
+}
+document.querySelectorAll('.rl-tab').forEach(b=>b.addEventListener('click',()=>showMenuTab(b.dataset.tab)));
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{
+ menuMode=Number(b.dataset.mode);
+ document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('chosen',x===b));
+ document.getElementById('mode').value=String(menuMode);
+}));
+document.getElementById('rlStart').addEventListener('click',()=>{
+ mode=menuMode;document.getElementById('mode').value=String(mode);
+ document.getElementById('rlMenu').style.display='none';resetMatch();
+});
+document.getElementById('rlBackToPlay').addEventListener('click',()=>showMenuTab('play'));
+document.getElementById('rlFreePlay').addEventListener('click',()=>{
+ document.getElementById('rlMenu').style.display='none';startFreePlay();
+});
+
+function drive(c,dt,isPlayer){
+ let forward=isPlayer?(keys.KeyW||keys.ArrowUp):true,back=isPlayer&&(keys.KeyS||keys.ArrowDown),left=isPlayer&&(keys.KeyA||keys.ArrowLeft),right=isPlayer&&(keys.KeyD||keys.ArrowRight);
+ if(!isPlayer){const target=Math.atan2(-(ball.position.x-c.mesh.position.x),-(ball.position.z-c.mesh.position.z));let diff=Math.atan2(Math.sin(target-c.mesh.rotation.y),Math.cos(target-c.mesh.rotation.y));left=diff<-.06;right=diff>.06;}
+ const boosting=isPlayer&&keys.KeyK;
+ if(boosting&&c.boost>0){c.v+=25*dt;c.boost=Math.max(0,c.boost-40*dt);}else if(isPlayer)c.boost=Math.min(100,c.boost+17*dt);
+ if(forward)c.v+=12*dt;if(back)c.v-=9*dt;c.v*=Math.pow(.988,dt*60);c.v=clamp(c.v,-7,boosting?24:14);
+ const steer=(left?1:0)-(right?1:0);c.mesh.rotation.y+=steer*2.25*dt*(.35+Math.min(1,Math.abs(c.v)/5));
+ const dir=new THREE.Vector3(-Math.sin(c.mesh.rotation.y),0,-Math.cos(c.mesh.rotation.y));c.mesh.position.addScaledVector(dir,c.v*dt);
+ c.mesh.position.x=clamp(c.mesh.position.x,-18.7,18.7);c.mesh.position.z=clamp(c.mesh.position.z,-32.7,32.7);
+ if(c.jump>0){c.jump=Math.max(0,c.jump-dt);c.jumpV-=23*dt;c.mesh.position.y=Math.max(0,c.mesh.position.y+c.jumpV*dt);if(c.mesh.position.y===0)c.jumpV=0;}else{c.mesh.position.y=0;c.jumpV=0;}
+ for(const w of c.wheels)w.rotation.x+=c.v*dt*1.7;
+}
+function hitBall(c){const p=c.mesh.position,dx=ball.position.x-p.x,dz=ball.position.z-p.z,d=Math.hypot(dx,dz),min=2.55;if(d<min&&d>.001){const nx=dx/d,nz=dz/d;ball.position.x=p.x+nx*min;ball.position.z=p.z+nz*min;ballVel.x+=nx*(5+Math.abs(c.v)*.8)-Math.sin(c.mesh.rotation.y)*Math.max(0,c.v)*.45;ballVel.z+=nz*(5+Math.abs(c.v)*.8)-Math.cos(c.mesh.rotation.y)*Math.max(0,c.v)*.45;if(c.jump>0){ballVY=Math.max(ballVY,8);ball.position.y=Math.max(ball.position.y,1.5);}c.v*=.72;}}
+function score(team){if(team==='blue')blue++;else orange++;state='goal';goalPause=1.7;hud('message',team==='blue'?'BLUE TEAM SCORED!':'ORANGE TEAM SCORED!');showCountdown(null);updateHud();}
+function update(dt){
+ if(state==='countdown'){countdown-=dt;const n=Math.ceil(countdown);showCountdown(countdown>0?n:0);if(countdown<=0){state='playing';showCountdown(null);hud('message','Kick off! Score in the orange goal.');}return;}
+ if(state==='goal'){goalPause-=dt;if(goalPause<=0){resetPositions();beginCountdown(2);}return;}
+ if(state!=='playing'&&state!=='freeplay')return;
+ if(state==='playing'){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;state='ended';hud('message',blue===orange?'TIME! IT’S A DRAW':blue>orange?'TIME! BLUE TEAM WINS!':'TIME! ORANGE TEAM WINS!');showCountdown(null);}}
+ drive(player,dt,true);for(const b of bots)drive(b,dt,false);hitBall(player);for(const b of bots)hitBall(b);
+ ball.position.x+=ballVel.x*dt;ball.position.z+=ballVel.z*dt;ballVel.multiplyScalar(Math.pow(.989,dt*60));ball.position.x=clamp(ball.position.x,-19.2,19.2);
+ ball.position.z=clamp(ball.position.z,-34.4,34.4);
+ ball.position.y+=ballVY*dt;ballVY-=22*dt;if(ball.position.y<1.2){ball.position.y=1.2;ballVY=Math.abs(ballVY)*.38;if(ballVY<1)ballVY=0;}
+ if(ball.position.x<-19||ball.position.x>19)ballVel.x*=-.7;
+ if(state==='playing'&&Math.abs(ball.position.z)>34.1&&Math.abs(ball.position.x)<6){score(ball.position.z>0?'orange':'blue');}
+ else if(Math.abs(ball.position.z)>33.8){ballVel.z*=-.72;}
+ ball.rotation.x+=ballVel.z*dt*.5;ball.rotation.z-=ballVel.x*dt*.5;
+ boost=player.boost;updateHud();
+}
+const camTarget=new THREE.Vector3(),lookTarget=new THREE.Vector3();
+function draw(){
+ if(!player)return;
+ const p=player.mesh.position,angle=player.mesh.rotation.y;
+ const behind=new THREE.Vector3(Math.sin(angle)*17,10,Math.cos(angle)*17);
+ camTarget.set(p.x+behind.x,p.y+behind.y,p.z+behind.z);
+ camera.position.lerp(camTarget,.09);lookTarget.set(p.x,1.4,p.z- Math.cos(angle)*5);camera.lookAt(lookTarget);
+ renderer.render(scene,camera);
+}
+function frame(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(frame);}
+window.addEventListener('resize',()=>{const w=canvas.clientWidth||960;renderer.setSize(w,w*720/1280,false);camera.aspect=16/9;camera.updateProjectionMatrix();});
+resetMatch();state='menu';showCountdown(null);document.getElementById('countdown').style.display='none';document.getElementById('loadScreen').style.display='none';requestAnimationFrame(frame);
+
+</script></body></html>
