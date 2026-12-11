@@ -63,10 +63,10 @@ function makeCar(color){
  scene.add(g);return {mesh:g,v:0,boost:100,jump:0,jumpV:0,wheels,color};
 }
 function resetPositions(){
- player=makeCar(0x20a8ff);player.mesh.position.set(0,0,17);player.mesh.rotation.y=Math.PI;
+ player=makeCar(0x20a8ff);player.mesh.position.set(0,0,17);player.mesh.rotation.y=0;
  ball=new THREE.Mesh(new THREE.SphereGeometry(.92,32,24),new THREE.MeshStandardMaterial({color:0xf5f8ff,roughness:.28,metalness:.12}));ball.position.set(0,.92,0);ball.castShadow=true;scene.add(ball);ballVel.set(0,0,0);ballVY=0;
  for(const b of bots)scene.remove(b.mesh);bots=[];
- for(let i=0;i<mode;i++){const b=makeCar(0xff8a32);b.mesh.position.set((i-(mode-1)/2)*5,0,-17-i*1.5);b.mesh.rotation.y=0;bots.push(b);}
+ for(let i=0;i<mode;i++){const b=makeCar(0xff8a32);b.mesh.position.set((i-(mode-1)/2)*5,0,-17-i*1.5);b.mesh.rotation.y=Math.PI;bots.push(b);}
  boost=100;
 }
 function showCountdown(n){const el=document.getElementById('countdown');el.style.display=n===null?'none':'flex';el.textContent=n===0?'GO!':String(n);}
@@ -80,7 +80,7 @@ document.getElementById('mode').addEventListener('change',e=>{mode=Number(e.targ
 document.getElementById('restart').addEventListener('click',resetMatch);
 function drive(c,dt,isPlayer){
  let forward=isPlayer?(keys.KeyW||keys.ArrowUp):true,back=isPlayer&&(keys.KeyS||keys.ArrowDown),left=isPlayer&&(keys.KeyA||keys.ArrowLeft),right=isPlayer&&(keys.KeyD||keys.ArrowRight);
- if(!isPlayer){const target=Math.atan2(ball.position.x-c.mesh.position.x,ball.position.z-c.mesh.position.z);let diff=Math.atan2(Math.sin(target-c.mesh.rotation.y),Math.cos(target-c.mesh.rotation.y));left=diff<-.06;right=diff>.06;}
+ if(!isPlayer){const target=Math.atan2(-(ball.position.x-c.mesh.position.x),-(ball.position.z-c.mesh.position.z));let diff=Math.atan2(Math.sin(target-c.mesh.rotation.y),Math.cos(target-c.mesh.rotation.y));left=diff<-.06;right=diff>.06;}
  const boosting=isPlayer&&keys.KeyK;
  if(boosting&&c.boost>0){c.v+=25*dt;c.boost=Math.max(0,c.boost-40*dt);}else if(isPlayer)c.boost=Math.min(100,c.boost+17*dt);
  if(forward)c.v+=12*dt;if(back)c.v-=9*dt;c.v*=Math.pow(.988,dt*60);c.v=clamp(c.v,-7,boosting?24:14);
