@@ -323,11 +323,11 @@ connectForkniteChat();
 const overlay=document.querySelector('#overlay'), startBtn=document.querySelector('#start');
 const loading=document.querySelector('#loading'), stats=document.querySelector('#stats'), healthNum=document.querySelector('#healthNum'), healthbar=document.querySelector('#healthbar'), ammoEl=document.querySelector('#ammo'), zoneText=document.querySelector('#zoneText'), phaseEl=document.querySelector('#phase'), message=document.querySelector('#message'), materialsEl=document.querySelector('#materials');
 let scene,camera,renderer,clock,player,ground,zoneRing,started=false,ended=false;
-let enemies=[],obstacles=[],buildWalls=[],chests=[],loot=[],cars=[],gasStations=[],activeCar=null,dropBus=null,inDropShip=true,isDropping=false,gliderRig=null,deathEffects=[],carFuel=100,minimapTeammates=[],minimapCanvas=null,minimapCtx=null,firstPerson=false,firstPersonWeapon=null,keys={},holdingChest=null,chestHold=0,yaw=0,pitch=-0.12,health=100,shield=0,medkits=0,bandages=0,smallShields=0,bigShields=0,ammo=30,reserve=120,kills=0,fireCooldown=0,reloadTimer=0,elapsed=0,zoneRadius=180,zoneTarget=180,zonePhase=1,zoneWait=30,playerY=0,vy=0,buildMaterials=500,weapon='ASSAULT RIFLE',weaponDamage=34,mode='solo',playSeconds=0,lastPayout=0,xp=0,level=1,forkBucks=0,bpClaimed=0,forkTokens=0;
+let enemies=[],obstacles=[],buildWalls=[],chests=[],loot=[],cars=[],gasStations=[],activeCar=null,dropBus=null,inDropShip=true,isDropping=false,gliderRig=null,deathEffects=[],carFuel=100,minimapTeammates=[],minimapCanvas=null,minimapCtx=null,firstPerson=false,firstPersonWeapon=null,keys={},holdingChest=null,chestHold=0,yaw=0,pitch=-0.12,health=100,shield=0,medkits=0,bandages=0,smallShields=0,bigShields=0,ammo=30,reserve=120,kills=0,fireCooldown=0,reloadTimer=0,elapsed=0,zoneRadius=350,zoneTarget=350,zonePhase=1,zoneWait=30,playerY=0,vy=0,buildMaterials=500,weapon='ASSAULT RIFLE',weaponDamage=34,mode='solo',playSeconds=0,lastPayout=0,xp=0,level=1,forkBucks=0,bpClaimed=0,forkTokens=0;
 const saved=(()=>{try{return JSON.parse(localStorage.getItem('forkniteSave')||'{}')}catch(e){return {}}})();
 xp=saved.xp||0;level=saved.level||1;forkBucks=saved.forkBucks||0;bpClaimed=saved.bpClaimed||0;forkTokens=saved.forkTokens||0;
 let ownedSkins=forkTokens>0?['scout','shadow','desert','midas','brutus','jonesy']:['scout'];
-const WORLD=220;
+const WORLD=420;
 const stormWarning=document.createElement('div');stormWarning.id='stormWarning';stormWarning.style.cssText='position:fixed;inset:0;z-index:3;pointer-events:none;display:none;background:rgba(137,45,210,.22);box-shadow:inset 0 0 90px rgba(130,35,220,.28)';
 const stormLabel=document.createElement('div');stormLabel.textContent='⚠ YOU ARE IN THE STORM — RUN!';stormLabel.style.cssText='position:fixed;top:86px;left:50%;transform:translateX(-50%);z-index:4;display:none;padding:12px 22px;border:2px solid #d9a7ff;border-radius:12px;background:rgba(75,24,115,.92);color:#fff;font:bold 20px Arial;letter-spacing:1px;text-align:center;text-shadow:0 2px 5px #000;box-shadow:0 0 22px #a94dff;pointer-events:none;white-space:nowrap';
 document.body.append(stormWarning,stormLabel);
@@ -339,18 +339,18 @@ const rand=(a,b)=>a+Math.random()*(b-a);
 function mat(color,rough=.9){return new THREE.MeshStandardMaterial({color,roughness:rough});}
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;}
 function init(){
- scene=new THREE.Scene();scene.background=new THREE.Color(0x91a6b0);scene.fog=new THREE.Fog(0x91a6b0,90,260);
- camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x91a6b0);scene.fog=new THREE.Fog(0x91a6b0,140,560);
+ camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,1000);
  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;applyGraphicsQuality();document.body.appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xc8d9e4,0x495344,2.0));
- const sun=new THREE.DirectionalLight(0xffe3bd,2.3);sun.position.set(-70,120,40);sun.castShadow=graphicsQuality!=='performance';sun.shadow.mapSize.set(graphicsQuality==='4k'?2048:graphicsQuality==='high'?1024:512,graphicsQuality==='4k'?2048:graphicsQuality==='high'?1024:512);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;scene.add(sun);
- ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500,1,1),mat(0x59684b));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const sun=new THREE.DirectionalLight(0xffe3bd,2.3);sun.position.set(-70,120,40);sun.castShadow=graphicsQuality!=='performance';sun.shadow.mapSize.set(graphicsQuality==='4k'?2048:graphicsQuality==='high'?1024:512,graphicsQuality==='4k'?2048:graphicsQuality==='high'?1024:512);sun.shadow.camera.left=-300;sun.shadow.camera.right=300;sun.shadow.camera.top=300;sun.shadow.camera.bottom=-300;scene.add(sun);
+ ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900,1,1),mat(0x59684b));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  // More detailed island: roads, forest, and a denser town.
  const roadMat=mat(0x3d4240), dirt=mat(0x77715b);
- box(20,.09,500,roadMat,0,.045,0);box(500,.09,15,roadMat,0,.05,0);
+ box(20,.09,900,roadMat,0,.045,0);box(900,.09,15,roadMat,0,.05,0);
  // Forest trees use layered foliage, textured-looking bark, and varied silhouettes.
- for(let i=0;i<76;i++){
-  let x=rand(-205,205),z=rand(-205,205);
+ for(let i=0;i<140;i++){
+  let x=rand(-395,395),z=rand(-395,395);
   if(Math.abs(x)<20||Math.abs(z)<15)continue;
   const tree=new THREE.Group();
   const bark=mat(0x59402d),leafA=mat(0x294b35),leafB=mat(0x3d6842),leafC=mat(0x527a49);
@@ -360,8 +360,8 @@ function init(){
  }
  // Buildings have wall sections, doors, windows, roof details, and one chest inside.
  const buildingColors=[0x8b8170,0x777e7b,0x9b876d,0x6e7778,0x9a9a88];
- for(let i=0;i<42;i++){
-  let x=rand(-180,180),z=rand(-180,180);
+ for(let i=0;i<70;i++){
+  let x=rand(-350,350),z=rand(-350,350);
   if(Math.abs(x)<26&&Math.abs(z)<26){i--;continue;}
   if(Math.abs(x)<17||Math.abs(z)<13){i--;continue;}
   const w=rand(10,15),d=rand(9,14),h=rand(5.5,7.5),rot=Math.random()<.5?0:Math.PI/2;
@@ -389,7 +389,7 @@ function init(){
   chest.position.set(cx,0,cz);scene.add(chest);chests.push({mesh:chest,opened:false});
  }
  // A few rocks and low cover add shape to the landscape.
- for(let i=0;i<30;i++){let x=rand(-195,195),z=rand(-195,195);if(Math.abs(x)<22&&Math.abs(z)<22)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1,2.3),0),mat(0x686d68));rock.position.set(x,.7,z);rock.scale.y=.7;rock.castShadow=true;scene.add(rock);obstacles.push({x,z,r:1.5,d:1.5});}
+ for(let i=0;i<55;i++){let x=rand(-390,390),z=rand(-390,390);if(Math.abs(x)<22&&Math.abs(z)<22)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(rand(1,2.3),0),mat(0x686d68));rock.position.set(x,.7,z);rock.scale.y=.7;rock.castShadow=true;scene.add(rock);obstacles.push({x,z,r:1.5,d:1.5});}
 
  // Drivable cars and gas stations. Press F near a car to enter/exit; hold B to boost.
  const carPaint=[0xc44735,0x2874a6,0xd6aa32,0x3d985e,0x444b55];
@@ -429,7 +429,7 @@ function init(){
  const windshield=new THREE.Mesh(new THREE.BoxGeometry(.12,1.35,3.7),new THREE.MeshStandardMaterial({color:0x9ee7f3,metalness:.25,roughness:.15}));windshield.position.set(5.95,.25,0);dropBus.add(windshield);
  for(const side of [-1,1]){for(let w=0;w<3;w++){const win=new THREE.Mesh(new THREE.BoxGeometry(1.1,.8,.08),new THREE.MeshStandardMaterial({color:0x9ee7f3,metalness:.2,roughness:.2}));win.position.set(-3.3+w*2.4,.25,side*2.43);dropBus.add(win);}}
  for(let i=0;i<4;i++){const balloon=new THREE.Mesh(new THREE.SphereGeometry(1.55,14,10),mat(i%2?0xe3b74c:0x4e9ac4));balloon.position.set(-4.1+i*2.7,3.9,0);balloon.scale.set(1,1.2,1);dropBus.add(balloon);const rope=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.2,6),mat(0x34383a));rope.position.set(-4.1+i*2.7,2.65,0);dropBus.add(rope);}
- dropBus.position.set(-195,48,0);scene.add(dropBus);
+ dropBus.position.set(-395,48,0);scene.add(dropBus);
  player.position.set(-195,50.3,0);playerY=50.3;
  // Folded hand glider, shown only during the drop and hidden on landing.
  gliderRig=new THREE.Group();
@@ -438,9 +438,9 @@ function init(){
  for(const side of [-1,1]){const line=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.25,5),mat(0xe9e8df));line.position.set(side*.8,1.65,-.1);line.rotation.z=side*.45;gliderRig.add(line);}
  gliderRig.visible=false;player.add(gliderRig);
  // Loot chests placed around the island.
- for(let i=0;i<22;i++){let x=rand(-175,175),z=rand(-175,175);if(Math.hypot(x,z)<18)continue;const chest=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.5,.8,1),mat(0x9b6a2f));base.position.y=.55;chest.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.55,.25,1.05),mat(0xe0aa42));lid.position.y=1.08;chest.add(lid);chest.position.set(x,0,z);scene.add(chest);chests.push({mesh:chest,opened:false});}
+ for(let i=0;i<36;i++){let x=rand(-350,350),z=rand(-350,350);if(Math.hypot(x,z)<18)continue;const chest=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.5,.8,1),mat(0x9b6a2f));base.position.y=.55;chest.add(base);const lid=new THREE.Mesh(new THREE.BoxGeometry(1.55,.25,1.05),mat(0xe0aa42));lid.position.y=1.08;chest.add(lid);chest.position.set(x,0,z);scene.add(chest);chests.push({mesh:chest,opened:false});}
  const botCounts={solo:99,duos:99,trios:99,squads:99};
- for(let i=0;i<botCounts[mode];i++){let a=rand(0,Math.PI*2),r=rand(35,190),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)<25){i--;continue;}let bot=makeSoldier(x,0,z,Math.random()<.5?0x5c6548:0x4d5962,false);bot.userData.hp=100;bot.userData.aiTimer=rand(0,3);bot.userData.fire=rand(.4,2);bot.userData.speed=rand(2.3,4);enemies.push(bot);}
+ for(let i=0;i<botCounts[mode];i++){let a=rand(0,Math.PI*2),r=rand(35,360),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.hypot(x,z)<25){i--;continue;}let bot=makeSoldier(x,0,z,Math.random()<.5?0x5c6548:0x4d5962,false);bot.userData.hp=100;bot.userData.aiTimer=rand(0,3);bot.userData.fire=rand(.4,2);bot.userData.speed=rand(2.3,4);enemies.push(bot);}
  // Squad markers are map-only placeholders until real online teammates exist.
  const squadSize={solo:1,duos:2,trios:3,squads:4}[mode]||1;
  minimapTeammates=Array.from({length:squadSize-1},()=>({x:rand(-150,150),z:rand(-150,150),color:['#ff5b8a','#55e6ff','#ffd447','#b58cff','#65f28b'][Math.floor(Math.random()*5)]}));
@@ -654,7 +654,7 @@ function update(dt){
  if(reloadTimer>0){reloadTimer-=dt;if(reloadTimer<=0){let n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;ammoEl.textContent=ammo+' / '+reserve;message.textContent='';}}
  // Battle-bus ride and drop sequence.
  if(inDropShip){
-  dropBus.position.x+=9*dt;if(dropBus.position.x>195)dropBus.position.x=-195;
+  dropBus.position.x+=9*dt;if(dropBus.position.x>395)dropBus.position.x=-395;
   player.position.set(dropBus.position.x,dropBus.position.y+2.3,dropBus.position.z);
   playerY=player.position.y;
   if(keys.Space){keys.Space=false;inDropShip=false;isDropping=true;gliderRig.visible=true;message.textContent='GLIDER DEPLOYED!';}
@@ -761,10 +761,10 @@ function update(dt){
   }
  }
  // Safe zone countdown and shrink
- zoneWait-=dt;if(zoneWait<=0&&zoneRadius>28){zonePhase++;zoneTarget=Math.max(28,zoneRadius*.72);zoneWait=38;message.textContent='SAFE ZONE IS SHRINKING';setTimeout(()=>{if(!ended)message.textContent='';},1800);}
+ zoneWait-=dt;if(zoneWait<=0&&zoneRadius>55){zonePhase++;zoneTarget=Math.max(55,zoneRadius*.72);zoneWait=38;message.textContent='SAFE ZONE IS SHRINKING';setTimeout(()=>{if(!ended)message.textContent='';},1800);}
  if(zoneWait>0&&zoneRadius>zoneTarget)zoneRadius=Math.max(zoneTarget,zoneRadius-dt*1.8);
  zoneRing.scale.set(zoneRadius,zoneRadius,zoneRadius);zoneText.textContent=Math.max(0,Math.ceil(zoneWait))+'s';phaseEl.textContent='PHASE '+zonePhase;
- const inStorm=Math.hypot(player.position.x,player.position.z)>zoneRadius;stormWarning.style.display=inStorm?'block':'none';stormLabel.style.display=inStorm?'block':'none';if(inStorm)hurt(dt*5);
+ const inStorm=!inDropShip&&Math.hypot(player.position.x,player.position.z)>zoneRadius;stormWarning.style.display=inStorm?'block':'none';stormLabel.style.display=inStorm?'block':'none';if(inStorm)hurt(dt*5);
  let alive=enemies.filter(e=>e.visible&&e.userData.hp>0).length+1;
  stats.innerHTML='ALIVE: '+alive+' / 100<br>ELIMINATIONS: '+kills;
  materialsEl.textContent=buildMaterials;
