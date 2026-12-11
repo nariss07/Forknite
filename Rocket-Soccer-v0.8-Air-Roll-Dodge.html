@@ -70,7 +70,7 @@
  <div class="rl-bottom"><span>ROCKET SOCCER · ORIGINAL FAN-MADE GAME</span><span>LOCAL PLAY · v0.5</span></div>
 </div>
 
-<div class="hud"><div class="stat"><small>BLUE</small><b id="blueScore">0</b></div><div class="stat"><small>SCORE</small><b>—</b></div><div class="stat"><small>ORANGE</small><b id="orangeScore">0</b></div><div class="stat"><small>MATCH TIME</small><b id="time">2:00</b></div><div class="stat"><small>BOOST</small><b id="boost">100%</b></div><div class="stat"><small>MODE</small><b id="modeLabel">1v1</b></div></div>
+<div class="hud"><div class="stat"><small>BLUE</small><b id="blueScore">0</b></div><div class="stat score-stat"><small>MATCH SCORE</small><b id="matchScore">0 - 0</b></div><div class="stat"><small>ORANGE</small><b id="orangeScore">0</b></div><div class="stat"><small>MATCH TIME</small><b id="time">2:00</b></div><div class="stat"><small>BOOST</small><b id="boost">100%</b></div><div class="stat"><small>MODE</small><b id="modeLabel">1v1</b></div></div>
 <div class="arena"><canvas id="game" width="1280" height="720" aria-label="3D Rocket Soccer arena"></canvas><div class="countdown" id="countdown">3</div></div>
 <div class="controls">
 <section class="panel"><h3>🎮 Controls</h3><div class="keys"><span class="key">W / ↑ Drive</span><span class="key">S / ↓ Reverse</span><span class="key">A / ← Steer left</span><span class="key">D / → Steer right</span><span class="key">K Boost</span><span class="key">SPACE Jump / Double-tap Dodge</span><span class="key">Q / E Air Roll</span></div><p class="muted">3D stadium camera follows your car. Drive into the ball to shoot it toward the orange goal. Jump while close to pop the ball upward. Boost recharges when you're not using it.</p></section>
@@ -153,7 +153,7 @@ function showCountdown(n){const el=document.getElementById('countdown');el.style
 function beginCountdown(seconds=3){state='countdown';countdown=seconds;showCountdown(Math.ceil(seconds));hud('message','Get ready...');}
 function resetMatch(){playMode='match';blue=0;orange=0;timeLeft=120;goalPause=0;if(!scene)buildArena();resetPositions();beginCountdown(3);updateHud();}
 function startFreePlay(){playMode='freeplay';blue=0;orange=0;timeLeft=0;goalPause=0;if(!scene)buildArena();resetPositions();state='freeplay';showCountdown(null);hud('message','FREE PLAY — roam around and practice with the ball!');hud('time','FREE');updateHud();}
-function updateHud(){hud('blueScore',blue);hud('orangeScore',orange);hud('boost',Math.round(boost)+'%');hud('time',playMode==='freeplay'?'FREE':Math.floor(timeLeft/60)+':'+String(Math.ceil(timeLeft%60)).padStart(2,'0'));hud('modeLabel',mode+'v'+mode);}
+function updateHud(){hud('blueScore',blue);hud('orangeScore',orange);hud('matchScore',blue+' - '+orange);hud('boost',Math.round(boost)+'%');hud('time',playMode==='freeplay'?'FREE':Math.floor(timeLeft/60)+':'+String(Math.ceil(timeLeft%60)).padStart(2,'0'));hud('modeLabel',mode+'v'+mode);}
 function keyDown(e){
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  keys[e.code]=true;
@@ -241,8 +241,8 @@ function update(dt){
  ball.position.z=clamp(ball.position.z,-34.4,34.4);
  ball.position.y+=ballVY*dt;ballVY-=22*dt;if(ball.position.y<1.2){ball.position.y=1.2;ballVY=Math.abs(ballVY)*.38;if(ballVY<1)ballVY=0;}
  if(ball.position.x<-19||ball.position.x>19)ballVel.x*=-.7;
- if(state==='playing'&&Math.abs(ball.position.z)>34.1&&Math.abs(ball.position.x)<6){score(ball.position.z>0?'orange':'blue');}
- else if(Math.abs(ball.position.z)>33.8){ballVel.z*=-.72;}
+ if(state==='playing'&&Math.abs(ball.position.z)>34.1&&Math.abs(ball.position.x)<4.7&&ball.position.y<3.0){score(ball.position.z>0?'orange':'blue');}
+ else if(Math.abs(ball.position.z)>33.8){ball.position.z=Math.sign(ball.position.z)*33.8;ballVel.z*=-.72;}
  ball.rotation.x+=ballVel.z*dt*.5;ball.rotation.z-=ballVel.x*dt*.5;
  boost=player.boost;updateHud();
 }
