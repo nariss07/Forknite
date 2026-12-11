@@ -11,7 +11,10 @@
 .score{font-size:28px;color:#7dd3fc}.team{font-size:12px;color:#cbd5e1;text-align:center}
 #playerTag{position:fixed;bottom:16px;left:16px;background:#07111fe8;border:1px solid #38bdf8;border-radius:12px;padding:12px 16px;z-index:3}
 #help{position:fixed;bottom:16px;right:16px;background:#07111fe8;border:1px solid #475569;border-radius:12px;padding:12px 16px;z-index:3;font-size:13px;line-height:1.7}
-#message{position:fixed;top:34%;left:50%;transform:translate(-50%,-50%);font-size:clamp(38px,8vw,82px);font-weight:1000;text-shadow:0 5px 25px #000;z-index:4;text-align:center;pointer-events:none}
+#message{position:fixed;top:32%;left:50%;transform:translate(-50%,-50%);font-size:clamp(38px,8vw,82px);font-weight:1000;text-shadow:0 5px 25px #000;z-index:4;text-align:center;pointer-events:none}
+#shotMeter{position:fixed;left:50%;bottom:105px;transform:translateX(-50%);width:min(340px,75vw);display:none;z-index:4;text-align:center;font-weight:900;text-shadow:0 2px 8px #000}
+#meterTrack{height:20px;border:2px solid white;border-radius:7px;overflow:hidden;position:relative;background:linear-gradient(90deg,#e11d48 0%,#ef4444 35%,#eab308 58%,#84cc16 76%,#22c55e 88%,#eab308 100%);box-shadow:0 4px 20px #0009}
+#meterNeedle{position:absolute;top:-3px;left:0;width:5px;height:25px;background:white;box-shadow:0 0 8px #000;transform:translateX(-2px)}#meterLabel{font-size:14px;margin-top:8px;letter-spacing:1px}
 #start{position:fixed;inset:0;background:linear-gradient(135deg,#07111fee,#102b4fee);display:flex;align-items:center;justify-content:center;z-index:5}
 .panel{width:min(440px,90vw);padding:30px;border:1px solid #38bdf8;border-radius:22px;background:#07111ff2;text-align:center;box-shadow:0 20px 80px #000a}
 .panel h1{font-size:38px;margin:0;color:#7dd3fc;letter-spacing:2px}.panel p{color:#cbd5e1;line-height:1.5}
@@ -24,21 +27,26 @@ button:hover{filter:brightness(1.2)}#status{font-size:12px;color:#94a3b8;margin-
 <div id="hud"><div class="team">NARRIS07<br><span class="score" id="mine">0</span></div><div style="font-size:12px;color:#fbbf24">1V1</div><div class="team">CPU<br><span class="score" id="theirs">0</span></div><div id="clock" style="font-size:20px;min-width:55px;text-align:center">2:00</div></div>
 <div id="playerTag"><b style="color:#7dd3fc">NARRIS07</b><br><small>YOUR PLAYER</small></div>
 <div id="help"><b>CONTROLS</b><br>WASD — Move<br>SPACE — Jump<br>CLICK — Shoot<br>R — Reset ball</div>
-<div id="message"></div>
+<div id="message"></div><div id="shotMeter"><div id="meterTrack"><div id="meterNeedle"></div></div><div id="meterLabel">RELEASE AT GREEN</div></div>
 <div id="start"><div class="panel"><h1>QUANTUM 2K27</h1><p>YOUR COURT. YOUR GAME.<br>First up: NARRIS07 vs CPU — 1v1.</p><button id="play">TIP OFF</button><div id="status">Loading 3D court…</div></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const canvas=document.querySelector('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;
-renderer.setClearColor(0x91c7ed);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c7ed);scene.fog=new THREE.Fog(0x91c7ed,35,90);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x080f1d);scene.fog=new THREE.Fog(0x080f1d,45,105);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,150);
-scene.add(new THREE.HemisphereLight(0xffffff,0x536477,2));
-const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-8,18,8);sun.castShadow=true;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbad8ff,0x302235,1.4));
+const sun=new THREE.DirectionalLight(0xffe3bf,3.1);sun.position.set(-8,20,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const fill=new THREE.DirectionalLight(0x75baff,1.8);fill.position.set(10,12,-10);scene.add(fill);
 const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
-const floor=new THREE.Mesh(new THREE.BoxGeometry(18,.35,27),mat(0xb66e38));floor.position.y=-.2;floor.receiveShadow=true;scene.add(floor);
-const court=new THREE.Mesh(new THREE.PlaneGeometry(17.5,26.5),mat(0xc88950));court.rotation.x=-Math.PI/2;court.position.y=0;scene.add(court);
+const floor=new THREE.Mesh(new THREE.BoxGeometry(18,.4,27),mat(0x8b4c2b));floor.position.y=-.22;floor.receiveShadow=true;scene.add(floor);
+const woodCanvas=document.createElement('canvas');woodCanvas.width=512;woodCanvas.height=1024;const wx=woodCanvas.getContext('2d');wx.fillStyle='#bd8048';wx.fillRect(0,0,512,1024);for(let y=0;y<1024;y+=32){wx.fillStyle=y%64?'rgba(70,35,15,.08)':'rgba(255,220,160,.10)';wx.fillRect(0,y,512,2);for(let x=0;x<512;x+=128){wx.strokeStyle='rgba(70,35,15,.10)';wx.strokeRect(x,y,128,32)}}const wood=new THREE.CanvasTexture(woodCanvas);wood.colorSpace=THREE.SRGBColorSpace;wood.wrapS=wood.wrapT=THREE.RepeatWrapping;wood.repeat.set(2,2);
+const court=new THREE.Mesh(new THREE.PlaneGeometry(17.5,26.5),new THREE.MeshStandardMaterial({map:wood,roughness:.38,metalness:.04}));court.rotation.x=-Math.PI/2;court.position.y=.008;court.receiveShadow=true;scene.add(court);
+// Enclosed pro-style arena shell, roof trusses and bright overhead banks.
+const roof=new THREE.Mesh(new THREE.BoxGeometry(42,1,54),mat(0x101b2d));roof.position.set(0,15,0);scene.add(roof);
+for(const side of [-1,1]){const wall=new THREE.Mesh(new THREE.BoxGeometry(1,13,30),mat(0x14243b));wall.position.set(side*19,6,0);scene.add(wall);for(let row=0;row<5;row++){const beam=new THREE.Mesh(new THREE.BoxGeometry(.22,.22,28),mat(0x33445c));beam.position.set(side*17.8,5+row*1.45,0);scene.add(beam)}}
+for(let z of [-10,0,10]){const truss=new THREE.Mesh(new THREE.BoxGeometry(38,.35,.35),mat(0x34445a));truss.position.set(0,13.8,z);scene.add(truss);for(let x of [-13,-7,0,7,13]){const lamp=new THREE.PointLight(0xffe7c2,95,24,2);lamp.position.set(x,13.1,z);scene.add(lamp);const panel=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,.65),new THREE.MeshBasicMaterial({color:0xfff0d1}));panel.position.set(x,13.25,z);scene.add(panel)}}
 const lineMat=new THREE.MeshBasicMaterial({color:0xffffff});
 function line(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);const m=new THREE.Mesh(new THREE.BoxGeometry(.07,.025,len),lineMat);m.position.set((x1+x2)/2,.025,(z1+z2)/2);m.rotation.y=Math.atan2(dx,dz);scene.add(m)}
 line(-8.5,-13,8.5,-13);line(-8.5,13,8.5,13);line(-8.5,-13,-8.5,13);line(8.5,-13,8.5,13);line(-8.5,0,8.5,0);
@@ -56,16 +64,19 @@ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,4.2,12),mat(0x334155
 const rim=new THREE.Mesh(new THREE.TorusGeometry(.72,.065,10,32),mat(0xff6b35));rim.rotation.x=Math.PI/2;rim.position.set(0,3.45,-11.55);scene.add(rim);
 const net=new THREE.Mesh(new THREE.CylinderGeometry(.65,.42,.75,16,1,true),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.7}));net.position.set(0,3.05,-11.55);scene.add(net);
 // arena seating
-for(let side of [-1,1]){for(let row=0;row<4;row++){const bench=new THREE.Mesh(new THREE.BoxGeometry(3.6,.45,26),mat(row%2?0x1e3a5f:0x263d59));bench.position.set(side*(10+row*.9),.6+row*.55,0);scene.add(bench)}}
+for(let side of [-1,1]){for(let row=0;row<5;row++){const bench=new THREE.Mesh(new THREE.BoxGeometry(3.7,.5,26),mat(row%2?0x1b2d49:0x263d59));bench.position.set(side*(10.2+row*.85),.65+row*.62,0);scene.add(bench);for(let n=0;n<34;n++){const fan=new THREE.Mesh(new THREE.SphereGeometry(.13,7,6),mat([0xd9a06c,0x345b91,0xb84b42,0xd7d9e0,0x202b3a][(n+row)%5]));fan.position.set(side*(10.1+row*.85),1.25+row*.62,-12.2+n*.74);scene.add(fan)}}}
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')e.preventDefault();if(e.key.toLowerCase()==='r')resetBall()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let started=false,scoreA=0,scoreB=0,timeLeft=120,ballVel=new THREE.Vector3(),playerY=0,jumpV=0,shot=false,gameOver=false,last=performance.now(),messageTimer=0;
+let started=false,scoreA=0,scoreB=0,timeLeft=120,ballVel=new THREE.Vector3(),playerY=0,jumpV=0,shot=false,gameOver=false,last=performance.now(),messageTimer=0,charging=false,chargeStart=0,meterValue=0,shotGrade='BAD';
+const meter=document.querySelector('#shotMeter'),needle=document.querySelector('#meterNeedle'),meterLabel=document.querySelector('#meterLabel');
 const msg=document.querySelector('#message');
 function say(t,secs=1.2){msg.textContent=t;messageTimer=secs}
-function resetBall(){ball.position.set(0,.34,4.1);ballVel.set(0,0,0);shot=false;player.position.set(0,0,5);cpu.position.set(0,0,-5)}
+function resetBall(){ball.position.set(0,.34,4.1);ballVel.set(0,0,0);shot=false;charging=false;meter.style.display='none';player.position.set(0,0,5);cpu.position.set(0,0,-5)}
 function score(team){if(team==='a'){scoreA++;document.querySelector('#mine').textContent=scoreA;say('NARRIS07 SCORES!')}else{scoreB++;document.querySelector('#theirs').textContent=scoreB;say('CPU SCORES!')}resetBall()}
-function shoot(){if(!started||gameOver)return;const d=new THREE.Vector3(0,3.45, -11.55).sub(ball.position);d.y+=1.2;d.normalize();ballVel.copy(d.multiplyScalar(13));ballVel.y=Math.max(ballVel.y,7);shot=true}
-addEventListener('pointerdown',()=>{if(started)shoot()});
+function beginShot(){if(!started||gameOver||shot||charging)return;const near= Math.hypot(ball.position.x-player.position.x,ball.position.z-(player.position.z-1));if(near>2.0)return;charging=true;chargeStart=performance.now();meter.style.display='block';meterLabel.textContent='HOLD… RELEASE AT GREEN';}
+function releaseShot(){if(!charging)return;charging=false;meterValue=Math.min(1,(performance.now()-chargeStart)/1050);let grade='BAD',color='#ef4444';if(meterValue>=.72&&meterValue<=.88){grade='PERFECT';color='#22c55e'}else if((meterValue>=.52&&meterValue<.72)|| (meterValue>.88&&meterValue<=.98)){grade='LATE';color='#eab308'}shotGrade=grade;meterLabel.textContent=grade==='PERFECT'?'PERFECT RELEASE!':grade==='LATE'?'LATE RELEASE':'BAD RELEASE';meterLabel.style.color=color;const d=new THREE.Vector3(0,3.45,-11.55).sub(ball.position);d.y+=1.2;d.normalize();if(grade==='BAD'){d.x+=(Math.random()-.5)*.5;d.z+=.2}else if(grade==='LATE'){d.x+=(Math.random()-.5)*.18;d.z+=.05}d.normalize();ballVel.copy(d.multiplyScalar(grade==='PERFECT'?15:13));ballVel.y=Math.max(ballVel.y,grade==='PERFECT'?8.5:7);shot=true;setTimeout(()=>{meter.style.display='none'},950);say(grade==='PERFECT'?'GREEN! PERFECT':grade==='LATE'?'YELLOW! LATE':'RED! BAD',.8)}
+addEventListener('pointerdown',e=>{if(e.button===0)beginShot()});addEventListener('pointerup',e=>{if(e.button===0)releaseShot()});
 function update(dt){if(!started||gameOver)return;
+if(charging){meterValue=Math.min(1,(performance.now()-chargeStart)/1050);needle.style.left=(meterValue*100)+'%';if(meterValue>=1){releaseShot()}}
 timeLeft=Math.max(0,timeLeft-dt);document.querySelector('#clock').textContent=Math.floor(timeLeft/60)+':'+String(Math.floor(timeLeft%60)).padStart(2,'0');if(timeLeft<=0){gameOver=true;say(scoreA===scoreB?'TIE GAME':scoreA>scoreB?'NARRIS07 WINS!':'CPU WINS!',999);return}
 const move=new THREE.Vector3((keys.d?1:0)-(keys.a?1:0),0,(keys.s?1:0)-(keys.w?1:0));if(move.length()>0){move.normalize();player.position.addScaledVector(move,7*dt);player.rotation.y=Math.atan2(move.x,move.z)}
 player.position.x=THREE.MathUtils.clamp(player.position.x,-7.7,7.7);player.position.z=THREE.MathUtils.clamp(player.position.z,-12.2,12.2);
